@@ -42,28 +42,48 @@ export default function Dashboard() {
         <p className="text-slate-500 mt-1">Live view across {kpis.active_projects} active projects.</p>
       </div>
 
-      {/* Real-time alert banner */}
-      {alerts.length > 0 && (
-        <div data-testid="alerts-banner" className="border border-red-200 bg-gradient-to-r from-red-50 via-red-50 to-white rounded-sm overflow-hidden">
-          <div className="flex items-center gap-2 px-5 py-2.5 bg-red-100/50 border-b border-red-200">
-            <BellRing className="w-4 h-4 text-red-700" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-red-800">
-              {alerts.length} active alert{alerts.length !== 1 ? "s" : ""} · immediate attention
-            </span>
+      {/* Real-time alert banner — color-coded by severity */}
+      {alerts.length > 0 && (() => {
+        const highCount = alerts.filter(a => a.severity === "high").length;
+        const mediumCount = alerts.filter(a => a.severity === "medium").length;
+        const hasHigh = highCount > 0;
+        return (
+          <div data-testid="alerts-banner" className={`border rounded-sm overflow-hidden ${hasHigh ? "border-red-200" : "border-amber-200"}`}>
+            <div className={`flex items-center gap-2 px-5 py-2.5 border-b ${hasHigh ? "bg-red-100/60 border-red-200" : "bg-amber-100/60 border-amber-200"}`}>
+              <BellRing className={`w-4 h-4 ${hasHigh ? "text-red-700" : "text-amber-700"}`} />
+              <span className={`text-xs font-semibold uppercase tracking-wider ${hasHigh ? "text-red-800" : "text-amber-800"}`}>
+                {alerts.length} active alert{alerts.length !== 1 ? "s" : ""}
+                {hasHigh && ` · ${highCount} critical`}
+                {mediumCount > 0 && hasHigh && ` · ${mediumCount} approaching`}
+                {!hasHigh && ` · approaching threshold`}
+              </span>
+            </div>
+            <ul className="divide-y divide-slate-100 bg-white">
+              {alerts.map((a, i) => {
+                const isHigh = a.severity === "high";
+                const bg = isHigh ? "bg-gradient-to-r from-red-50/70 to-white" : "bg-gradient-to-r from-amber-50/70 to-white";
+                const iconColor = isHigh ? "text-red-600" : "text-amber-600";
+                const badge = isHigh
+                  ? "bg-red-100 text-red-800 border-red-200"
+                  : "bg-amber-100 text-amber-800 border-amber-200";
+                const label = isHigh ? "CRITICAL" : "APPROACHING";
+                return (
+                  <li key={i} data-testid={`alert-${a.type}-${a.project_id}`} className={`flex items-start gap-3 px-5 py-3 ${bg}`}>
+                    <AlertTriangle className={`w-4 h-4 shrink-0 mt-0.5 ${iconColor}`} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border font-semibold tracking-wider ${badge}`}>{label}</span>
+                        <div className="text-sm font-semibold text-slate-900">{a.title}</div>
+                      </div>
+                      <div className="text-xs text-slate-600 mt-1">{a.detail}</div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-          <ul className="divide-y divide-red-100">
-            {alerts.map((a, i) => (
-              <li key={i} data-testid={`alert-${a.type}-${a.project_id}`} className="flex items-start gap-3 px-5 py-3">
-                <AlertTriangle className={`w-4 h-4 shrink-0 mt-0.5 ${a.severity === "high" ? "text-red-600" : "text-amber-600"}`} />
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-slate-900">{a.title}</div>
-                  <div className="text-xs text-slate-600 mt-0.5">{a.detail}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+        );
+      })()}
 
       {/* KPI grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
