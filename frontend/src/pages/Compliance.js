@@ -6,7 +6,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import { FileText, Building2, ShieldCheck } from "lucide-react";
+import { FileText, Building2, ShieldCheck, Download, FileSpreadsheet } from "lucide-react";
+import { API } from "@/lib/api";
 
 export default function Compliance() {
   const [projects, setProjects] = useState([]);
@@ -27,6 +28,32 @@ export default function Compliance() {
       toast.success("QPR draft generated");
     } catch (e) {
       toast.error(e.response?.data?.detail || "Failed");
+    }
+  };
+
+  const exportQPR = async (pid, format, projectName) => {
+    try {
+      const token = localStorage.getItem("rera_token");
+      const res = await fetch(`${API}/qpr/export/${pid}?format=${format}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(err || `HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safe = projectName.replace(/\s+/g, "_");
+      a.href = url;
+      a.download = `QPR_Draft_${safe}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success(`${format.toUpperCase()} download started`);
+    } catch (e) {
+      toast.error(`Export failed: ${e.message}`);
     }
   };
 
@@ -95,11 +122,19 @@ export default function Compliance() {
                       <div className="text-xs mt-0.5 text-slate-500">{p.utilization_percentage}%</div>
                     </div>
                   </div>
-                  <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+                  <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
                     <div className="text-xs text-slate-500">Quarter: {record?.quarter || "—"}</div>
-                    <Button data-testid={`generate-qpr-${p.id}`} size="sm" variant="outline" onClick={() => generateQPR(p.id)}>
-                      <FileText className="w-3.5 h-3.5 mr-1.5" /> Generate Draft
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button data-testid={`generate-qpr-${p.id}`} size="sm" variant="outline" onClick={() => generateQPR(p.id)}>
+                        <FileText className="w-3.5 h-3.5 mr-1.5" /> Draft
+                      </Button>
+                      <Button data-testid={`export-qpr-pdf-${p.id}`} size="sm" variant="outline" onClick={() => exportQPR(p.id, "pdf", p.name)}>
+                        <Download className="w-3.5 h-3.5 mr-1.5" /> PDF
+                      </Button>
+                      <Button data-testid={`export-qpr-csv-${p.id}`} size="sm" variant="outline" onClick={() => exportQPR(p.id, "csv", p.name)}>
+                        <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5" /> CSV
+                      </Button>
+                    </div>
                   </div>
                 </div>
               );

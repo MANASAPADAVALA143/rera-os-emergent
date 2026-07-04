@@ -36,8 +36,9 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2">
       {/* left: brand panel */}
-      <div className="hidden lg:flex flex-col justify-between bg-slate-900 text-white p-12">
-        <div className="flex items-center gap-2">
+      <div className="relative hidden lg:flex flex-col justify-between dark-mesh text-white p-12 overflow-hidden">
+        <div className="absolute inset-0 opacity-[0.08] pointer-events-none" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)", backgroundSize: "56px 56px" }} />
+        <div className="relative flex items-center gap-2">
           <div className="w-8 h-8 rounded-sm bg-white grid place-items-center">
             <ShieldCheck className="w-4 h-4 text-slate-900" />
           </div>
@@ -51,12 +52,13 @@ export default function LoginPage() {
             One OS for escrow, GST/TDS, QPR, and every rupee that flows through your projects.
           </p>
         </div>
-        <div className="text-xs text-slate-400">© {new Date().getFullYear()} RERA OS</div>
+        <div className="relative text-xs text-slate-400">© {new Date().getFullYear()} RERA OS</div>
       </div>
 
       {/* right: form */}
-      <div className="flex items-center justify-center p-8">
-        <div className="w-full max-w-md">
+      <div className="relative flex items-center justify-center p-8 hero-mesh overflow-hidden">
+        <div className="absolute inset-0 grid-bg grid-fade pointer-events-none" />
+        <div className="relative w-full max-w-md">
           <div className="lg:hidden flex items-center gap-2 mb-8">
             <div className="w-8 h-8 rounded-sm bg-slate-900 grid place-items-center">
               <ShieldCheck className="w-4 h-4 text-white" />

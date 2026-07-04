@@ -1,12 +1,14 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 import json
+import io
+import csv
 from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional, Literal
@@ -15,6 +17,13 @@ import uuid
 import jwt
 import bcrypt
 from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
+from reportlab.lib.pagesizes import A4
+from reportlab.lib import colors
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
+)
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -499,6 +508,240 @@ async def generate_qpr(project_id: str, current=Depends(get_current_user)):
     doc["generated_at"] = doc["generated_at"].isoformat()
     await db.qpr_records.insert_one(doc)
     return qpr
+
+
+async def _build_qpr_data(project_id: str) -> dict:
+    """Aggregate live project + payment + escrow data for QPR export."""
+    p = await db.projects.find_one({"id": project_id}, {"_id": 0})
+    if not p:
+        raise HTTPException(status_code=404, detail="Project not found")
+    payments = await db.payments.find({"project_id": project_id}, {"_id": 0}).to_list(1000)
+    escrow_txns = await db.escrow_transactions.find({"project_id": project_id}, {"_id": 0}).to_list(500)
+    bookings = await db.bookings.find({"project_id": project_id}, {"_id": 0}).to_list(500)
+    qpr_records = await db.qpr_records.find({"project_id": project_id}, {"_id": 0}).sort("generated_at", -1).to_list(20)
+
+    total_gross = sum(x["gross_amount"] for x in payments)
+    total_gst = sum(x["gst_amount"] for x in payments)
+    total_tds = sum(x["tds_amount"] for x in payments)
+    total_escrow_deposits = sum(x["amount"] for x in escrow_txns if x["type"] == "deposit")
+    total_withdrawals = sum(x["amount"] for x in escrow_txns if x["type"] == "withdrawal")
+    # Utilization breakdown (illustrative split from withdrawals — 70% construction, 20% land, 10% other)
+    breakdown = {
+        "construction": round(total_withdrawals * 0.70, 2),
+        "land_cost": round(total_withdrawals * 0.20, 2),
+        "other_approved": round(total_withdrawals * 0.10, 2),
+    }
+    latest_qpr = qpr_records[0] if qpr_records else None
+    quarter = latest_qpr["quarter"] if latest_qpr else f"Q1-{datetime.now().year}"
+    return {
+        "project": p, "payments": payments, "escrow_txns": escrow_txns,
+        "bookings": bookings, "quarter": quarter,
+        "totals": {
+            "gross": total_gross, "gst": total_gst, "tds": total_tds,
+            "escrow_deposits": total_escrow_deposits, "withdrawals": total_withdrawals,
+            "breakdown": breakdown,
+            "units_booked": len(bookings),
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+        },
+    }
+
+
+def _fmt_inr(n) -> str:
+    if n is None: return "—"
+    try:
+        num = float(n)
+    except Exception:
+        return str(n)
+    if num >= 1_00_00_000: return f"Rs {num/1_00_00_000:.2f} Cr"
+    if num >= 1_00_000: return f"Rs {num/1_00_000:.2f} L"
+    return f"Rs {num:,.0f}"
+
+
+@api_router.get("/qpr/export/{project_id}")
+async def export_qpr(project_id: str, format: str = "pdf", current=Depends(get_current_user)):
+    if current["role"] not in ["admin", "compliance", "cfo", "accounts"]:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    data = await _build_qpr_data(project_id)
+    p = data["project"]; t = data["totals"]
+
+    safe_name = p["name"].replace(" ", "_")
+    filename_base = f"QPR_Draft_{safe_name}_{data['quarter']}"
+
+    if format.lower() == "csv":
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["QPR DRAFT — Not Filed"])
+        w.writerow(["Generated At (UTC)", t["generated_at"]])
+        w.writerow([])
+        w.writerow(["Section", "Field", "Value"])
+        w.writerow(["Project", "Name", p["name"]])
+        w.writerow(["Project", "RERA Registration Number", p["rera_number"]])
+        w.writerow(["Project", "Location", p["location"]])
+        w.writerow(["Project", "Total Units", p["total_units"]])
+        w.writerow(["Project", "Reporting Quarter", data["quarter"]])
+        w.writerow(["Project", "Total Project Cost (INR)", p["total_project_cost"]])
+        w.writerow(["Project", "Completion Date", p["completion_date"]])
+        w.writerow([])
+        w.writerow(["Collections", "Units Booked", t["units_booked"]])
+        w.writerow(["Collections", "Gross Collections (INR)", t["gross"]])
+        w.writerow(["Collections", "GST Collected (INR)", t["gst"]])
+        w.writerow(["Collections", "TDS Deducted (INR)", t["tds"]])
+        w.writerow([])
+        w.writerow(["Escrow", "Total Deposited (INR)", t["escrow_deposits"]])
+        w.writerow(["Escrow", "Total Withdrawn (INR)", t["withdrawals"]])
+        w.writerow(["Escrow", "Current Balance (INR)", p["escrow_balance"]])
+        w.writerow([])
+        w.writerow(["Utilization Breakdown", "Construction (70%) (INR)", t["breakdown"]["construction"]])
+        w.writerow(["Utilization Breakdown", "Land Cost (20%) (INR)", t["breakdown"]["land_cost"]])
+        w.writerow(["Utilization Breakdown", "Other Approved (10%) (INR)", t["breakdown"]["other_approved"]])
+        w.writerow([])
+        w.writerow(["Progress", "Construction Progress (%)", p["construction_progress"]])
+        w.writerow(["Progress", "Fund Utilization (%)", p["utilization_percentage"]])
+        w.writerow([])
+        w.writerow(["Payment Ledger (all installments)"])
+        w.writerow(["Date", "Installment #", "Gross (INR)", "GST (INR)", "TDS (INR)", "Escrow Split (INR)", "Net (INR)"])
+        for pay in data["payments"]:
+            w.writerow([pay["payment_date"], pay["installment_number"], pay["gross_amount"],
+                        pay["gst_amount"], pay["tds_amount"], pay["escrow_split"], pay["net_amount"]])
+        content = buf.getvalue().encode("utf-8")
+        return Response(
+            content=content, media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="{filename_base}.csv"'},
+        )
+
+    # PDF
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf, pagesize=A4,
+        leftMargin=18*mm, rightMargin=18*mm, topMargin=20*mm, bottomMargin=18*mm,
+        title=f"{filename_base}",
+    )
+    styles = getSampleStyleSheet()
+    h1 = ParagraphStyle("h1", parent=styles["Heading1"], textColor=colors.HexColor("#0F172A"), fontSize=18, spaceAfter=6)
+    h2 = ParagraphStyle("h2", parent=styles["Heading2"], textColor=colors.HexColor("#0F172A"), fontSize=12, spaceBefore=12, spaceAfter=4)
+    body = ParagraphStyle("body", parent=styles["BodyText"], fontSize=9, textColor=colors.HexColor("#334155"))
+    small = ParagraphStyle("small", parent=styles["BodyText"], fontSize=8, textColor=colors.HexColor("#64748B"))
+    label = ParagraphStyle("label", parent=styles["BodyText"], fontSize=7, textColor=colors.HexColor("#94A3B8"))
+    watermark = ParagraphStyle("watermark", parent=styles["BodyText"], fontSize=9,
+                               textColor=colors.HexColor("#B91C1C"), alignment=1, spaceAfter=6)
+
+    elements = []
+    elements.append(Paragraph("<b>QPR DRAFT — NOT FILED</b>", watermark))
+    elements.append(Paragraph("Quarterly Project Report (Draft)", h1))
+    elements.append(Paragraph(f"Reporting Quarter: <b>{data['quarter']}</b> &nbsp;&nbsp; Generated: {t['generated_at']}", small))
+    elements.append(Spacer(1, 8))
+
+    # Project details
+    elements.append(Paragraph("1. Project Details", h2))
+    proj_rows = [
+        ["Project Name", p["name"]],
+        ["RERA Registration Number", p["rera_number"]],
+        ["Location", p["location"]],
+        ["Total Units", str(p["total_units"])],
+        ["Total Project Cost", _fmt_inr(p["total_project_cost"])],
+        ["Start Date", p["start_date"]],
+        ["Expected Completion", p["completion_date"]],
+    ]
+    tbl = Table(proj_rows, colWidths=[60*mm, 110*mm])
+    tbl.setStyle(TableStyle([
+        ("FONTNAME", (0,0), (-1,-1), "Helvetica"),
+        ("FONTSIZE", (0,0), (-1,-1), 9),
+        ("TEXTCOLOR", (0,0), (0,-1), colors.HexColor("#64748B")),
+        ("TEXTCOLOR", (1,0), (1,-1), colors.HexColor("#0F172A")),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 5),
+        ("LINEBELOW", (0,0), (-1,-1), 0.25, colors.HexColor("#E2E8F0")),
+    ]))
+    elements.append(tbl)
+
+    # Collections
+    elements.append(Paragraph("2. Collections Till Date", h2))
+    coll_rows = [
+        ["Total Units Booked", str(t["units_booked"])],
+        ["Gross Collections (incl. GST)", _fmt_inr(t["gross"])],
+        ["GST Collected (5%)", _fmt_inr(t["gst"])],
+        ["TDS Deducted (1%, Sec 194IA)", _fmt_inr(t["tds"])],
+    ]
+    tbl = Table(coll_rows, colWidths=[80*mm, 90*mm])
+    tbl.setStyle(TableStyle([
+        ("FONTSIZE", (0,0), (-1,-1), 9),
+        ("TEXTCOLOR", (0,0), (0,-1), colors.HexColor("#64748B")),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 5),
+        ("LINEBELOW", (0,0), (-1,-1), 0.25, colors.HexColor("#E2E8F0")),
+    ]))
+    elements.append(tbl)
+
+    # Escrow
+    elements.append(Paragraph("3. Escrow Account Movement", h2))
+    esc_rows = [
+        ["Total Deposits into RERA Escrow", _fmt_inr(t["escrow_deposits"])],
+        ["Total Withdrawals from Escrow", _fmt_inr(t["withdrawals"])],
+        ["Current Escrow Balance", _fmt_inr(p["escrow_balance"])],
+        ["Escrow Split Rule", f"{p['escrow_percentage']}% of every collection"],
+    ]
+    tbl = Table(esc_rows, colWidths=[80*mm, 90*mm])
+    tbl.setStyle(TableStyle([
+        ("FONTSIZE", (0,0), (-1,-1), 9),
+        ("TEXTCOLOR", (0,0), (0,-1), colors.HexColor("#64748B")),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 5),
+        ("LINEBELOW", (0,0), (-1,-1), 0.25, colors.HexColor("#E2E8F0")),
+    ]))
+    elements.append(tbl)
+
+    # Utilization breakdown
+    elements.append(Paragraph("4. Fund Utilization Breakdown", h2))
+    util_rows = [
+        ["Category", "Amount"],
+        ["Construction (approx. 70%)", _fmt_inr(t["breakdown"]["construction"])],
+        ["Land Cost (approx. 20%)", _fmt_inr(t["breakdown"]["land_cost"])],
+        ["Other Approved Expenses (approx. 10%)", _fmt_inr(t["breakdown"]["other_approved"])],
+        ["Total Withdrawn", _fmt_inr(t["withdrawals"])],
+    ]
+    tbl = Table(util_rows, colWidths=[110*mm, 60*mm])
+    tbl.setStyle(TableStyle([
+        ("FONTSIZE", (0,0), (-1,-1), 9),
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#F1F5F9")),
+        ("TEXTCOLOR", (0,0), (-1,0), colors.HexColor("#0F172A")),
+        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 5),
+        ("LINEBELOW", (0,0), (-1,-1), 0.25, colors.HexColor("#E2E8F0")),
+        ("FONTNAME", (0,-1), (-1,-1), "Helvetica-Bold"),
+    ]))
+    elements.append(tbl)
+
+    # Progress vs Utilization
+    elements.append(Paragraph("5. Construction Progress vs Certified Milestones", h2))
+    prog_rows = [
+        ["Construction Progress (as-built)", f"{p['construction_progress']}%"],
+        ["Fund Utilization (as % of collections)", f"{p['utilization_percentage']}%"],
+        ["Variance (Utilization − Progress)", f"{round(p['utilization_percentage'] - p['construction_progress'], 1)}%"],
+    ]
+    tbl = Table(prog_rows, colWidths=[110*mm, 60*mm])
+    tbl.setStyle(TableStyle([
+        ("FONTSIZE", (0,0), (-1,-1), 9),
+        ("TEXTCOLOR", (0,0), (0,-1), colors.HexColor("#64748B")),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 5),
+        ("LINEBELOW", (0,0), (-1,-1), 0.25, colors.HexColor("#E2E8F0")),
+    ]))
+    elements.append(tbl)
+
+    elements.append(Spacer(1, 14))
+    elements.append(Paragraph(
+        "This document is a system-generated DRAFT for review by the developer's Compliance Officer / Chartered Accountant "
+        "and does <b>not</b> constitute a filed Quarterly Project Report. Actual filing must be done via the applicable "
+        "State RERA authority's portal after due review, engineer's certification, and CA sign-off.",
+        small,
+    ))
+    elements.append(Spacer(1, 10))
+    elements.append(Paragraph("— End of QPR Draft —", label))
+
+    doc.build(elements)
+    pdf_bytes = buf.getvalue()
+    buf.close()
+
+    return Response(
+        content=pdf_bytes, media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename_base}.pdf"'},
+    )
 
 
 # ============ Risk Flags ============
