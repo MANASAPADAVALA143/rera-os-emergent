@@ -60,9 +60,67 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 /* Subtle grid background for hero */
 .grid-bg {
     background-image:
-        linear-gradient(rgba(15,23,42,0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(15,23,42,0.04) 1px, transparent 1px);
-    background-size: 48px 48px;
+        linear-gradient(rgba(15,23,42,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15,23,42,0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    background-position: -1px -1px;
+}
+
+/* Fade grid at edges — Linear/Stripe style */
+.grid-fade {
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 40%, transparent 100%);
+            mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 40%, transparent 100%);
+}
+
+/* Soft hero mesh gradient — restrained, finance-grade */
+.hero-mesh {
+    background:
+        radial-gradient(1200px 500px at 12% -10%, rgba(37, 99, 235, 0.08), transparent 60%),
+        radial-gradient(900px 500px at 100% 20%, rgba(30, 64, 175, 0.06), transparent 65%),
+        radial-gradient(700px 400px at 50% 100%, rgba(15, 23, 42, 0.04), transparent 70%),
+        #ffffff;
+}
+
+/* Accent glow blur behind headline */
+.accent-glow {
+    position: absolute;
+    pointer-events: none;
+    width: 520px;
+    height: 520px;
+    border-radius: 9999px;
+    filter: blur(90px);
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.18), rgba(37, 99, 235, 0) 65%);
+    opacity: 0.9;
+}
+
+/* Section tints — subtle variation to give depth on scroll */
+.section-tint-1 {
+    background:
+        linear-gradient(180deg, #ffffff 0%, #F8FAFC 100%);
+}
+.section-tint-2 {
+    background:
+        linear-gradient(180deg, #F8FAFC 0%, #ffffff 100%);
+}
+.section-tint-pricing {
+    background:
+        radial-gradient(800px 300px at 50% 0%, rgba(37, 99, 235, 0.05), transparent 70%),
+        #ffffff;
+}
+
+/* Dark section soft mesh — for the CFO dashboard preview */
+.dark-mesh {
+    background:
+        radial-gradient(900px 400px at 15% 20%, rgba(37, 99, 235, 0.16), transparent 60%),
+        radial-gradient(700px 400px at 90% 80%, rgba(59, 130, 246, 0.10), transparent 65%),
+        #0F172A;
+}
+
+/* Dotted background for problem section */
+.dot-bg {
+    background-image: radial-gradient(rgba(15, 23, 42, 0.10) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: 0 0;
 }
 
 .text-label {

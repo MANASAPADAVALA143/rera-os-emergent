@@ -37,10 +37,16 @@ export default function LandingPage() {
       </nav>
 
       {/* HERO */}
-      <section className="relative overflow-hidden grid-bg border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-24 lg:py-32 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <section className="relative overflow-hidden hero-mesh border-b border-slate-200">
+        {/* soft grid layer with radial fade */}
+        <div className="absolute inset-0 grid-bg grid-fade pointer-events-none" />
+        {/* accent glow behind headline */}
+        <div className="accent-glow" style={{ top: "-120px", left: "-80px" }} />
+        <div className="accent-glow" style={{ bottom: "-160px", right: "-120px", background: "radial-gradient(circle, rgba(15,23,42,0.10), rgba(15,23,42,0) 65%)" }} />
+
+        <div className="relative max-w-7xl mx-auto px-6 lg:px-8 py-24 lg:py-32 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200 bg-white text-xs font-medium text-slate-700 mb-8">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200 bg-white/70 backdrop-blur-sm text-xs font-medium text-slate-700 mb-8">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               Built for RERA-registered real estate developers
             </div>
@@ -122,7 +128,9 @@ export default function LandingPage() {
       </section>
 
       {/* PROBLEM */}
-      <section id="problem" className="max-w-7xl mx-auto px-6 lg:px-8 py-24">
+      <section id="problem" className="relative section-tint-1">
+        <div className="absolute inset-0 dot-bg opacity-50 pointer-events-none [mask-image:linear-gradient(180deg,transparent,#000_20%,#000_80%,transparent)]" />
+        <div className="relative max-w-7xl mx-auto px-6 lg:px-8 py-24">
         <div className="max-w-2xl">
           <div className="text-label mb-4">The problem today</div>
           <h2 className="font-heading text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
@@ -146,11 +154,13 @@ export default function LandingPage() {
             </div>
           ))}
         </div>
+        </div>
       </section>
 
       {/* HOW IT WORKS */}
-      <section id="how" className="border-y border-slate-200 bg-slate-50">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-24">
+      <section id="how" className="relative border-y border-slate-200 section-tint-2">
+        <div className="absolute inset-0 dot-bg opacity-40 pointer-events-none [mask-image:linear-gradient(180deg,transparent,#000_20%,#000_80%,transparent)]" />
+        <div className="relative max-w-7xl mx-auto px-6 lg:px-8 py-24">
           <div className="max-w-2xl">
             <div className="text-label mb-4">How it works</div>
             <h2 className="font-heading text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
@@ -202,8 +212,9 @@ export default function LandingPage() {
       </section>
 
       {/* DASHBOARD PREVIEW */}
-      <section className="border-y border-slate-200 bg-slate-900 text-white">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-24">
+      <section className="relative border-y border-slate-200 dark-mesh text-white overflow-hidden">
+        <div className="absolute inset-0 opacity-[0.08] pointer-events-none" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)", backgroundSize: "56px 56px" }} />
+        <div className="relative max-w-7xl mx-auto px-6 lg:px-8 py-24">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div>
               <div className="text-label text-slate-400 mb-4">The CFO dashboard</div>
@@ -293,7 +304,8 @@ export default function LandingPage() {
       </section>
 
       {/* PRICING */}
-      <section id="pricing" className="max-w-7xl mx-auto px-6 lg:px-8 py-24">
+      <section id="pricing" className="relative section-tint-pricing">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-24">
         <div className="text-center max-w-2xl mx-auto">
           <div className="text-label mb-4">Pricing</div>
           <h2 className="font-heading text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
@@ -325,11 +337,13 @@ export default function LandingPage() {
             </div>
           ))}
         </div>
+        </div>
       </section>
 
       {/* CTA */}
-      <section className="bg-slate-900 text-white">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8 py-24 text-center">
+      <section className="relative dark-mesh text-white overflow-hidden">
+        <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)", backgroundSize: "56px 56px" }} />
+        <div className="relative max-w-4xl mx-auto px-6 lg:px-8 py-24 text-center">
           <h2 className="font-heading text-3xl lg:text-5xl font-black tracking-tighter">
             Stop chasing QPRs. Start seeing risk.
           </h2>
@@ -365,9 +379,9 @@ export default function LandingPage() {
           <div>
             <div className="text-label mb-3">Company</div>
             <ul className="space-y-2 text-sm text-slate-600">
-              <li>contact@rera-os.com</li>
-              <li>Mumbai · Bengaluru</li>
-              <li>+91 98XX-XXXXXX</li>
+              <li><Link to="/login" className="hover:text-slate-900">Book a Demo</Link></li>
+              <li><Link to="/login" className="hover:text-slate-900">Start Free Trial</Link></li>
+              <li className="text-slate-500">Mumbai · Bengaluru</li>
             </ul>
           </div>
         </div>
