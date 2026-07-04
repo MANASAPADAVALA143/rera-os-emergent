@@ -1,0 +1,27 @@
+{
+  "summary": "Backend fully functional (alerts, RBAC, QPR exports, PAN/DIN/GSTIN all verified). CRITICAL frontend blocker: Dashboard.js uses `BellRing` icon on line 49 without importing it from lucide-react, causing 'BellRing is not defined' ReferenceError that crashes Dashboard for ALL 5 roles. Entire app unusable until fixed.",
+  "tested_scope": ["backend", "frontend", "auth", "integration"],
+  "passed": [
+    "Login API works for all 5 demo users (admin/cfo/accounts/compliance/sales) with password demo1234",
+    "GET /api/dashboard/cfo returns exactly 3 alerts: 2 escrow_ceiling (Urban Heights 108%, Emerald Bay 93%) + 1 qpr_deadline (Urban Heights in 5 days)",
+    "All 3 projects returned with developer_pan, promoter_din, gstin, qpr_deadline populated (Skyline: AABCS1234K/00123456/27AABCS1234K1Z5)",
+    "QPR PDF export returns 200 application/pdf, extracted text contains 'DRAFT — NOT FILED' and all required sections (PAN, DIN, GSTIN, escrow, progress)",
+    "QPR CSV export returns 200 text/csv containing 'Developer PAN,AABCS1234K' and 'Promoter DIN,00123456' rows",
+    "RBAC: Sales user POST /api/payments -> 403 'Accounts/Admin only'; Accounts user POST /api/bookings -> 403 'Sales/Admin only'"
+  ],
+  "failed": [
+    {
+      "area": "frontend/Dashboard",
+      "issue": "ReferenceError: BellRing is not defined — used on Dashboard.js:49 but missing from lucide-react import (line 6). Causes full Dashboard crash for all 5 roles. Redirect to /app/dashboard succeeds but page shows 'Uncaught runtime errors' overlay with no KPIs/charts/projects/alerts-banner rendered.",
+      "evidence": "Screenshot shows red 'Uncaught runtime errors: BellRing is not defined' overlay at Dashboard (bundle.js:7528:96). grep of Dashboard.js line 6 imports {AlertTriangle, TrendingUp, Wallet, Building2, FileWarning, PieChart} — BellRing absent.",
+      "priority": "HIGH"
+    }
+  ],
+  "action_items": [
+    "Add `BellRing` to the lucide-react import on line 6 of /app/frontend/src/pages/Dashboard.js (e.g., `import { AlertTriangle, TrendingUp, Wallet, Building2, FileWarning, PieChart as PieIcon, BellRing } from 'lucide-react';`)",
+    "After fix, retest sidebar visibility per role, alerts-banner rendering on CFO dashboard, and Compliance Project Setup PAN/DIN/GSTIN columns + PDF/CSV export buttons (could not be UI-verified due to Dashboard crash)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "0%"},
+  "retest_needed": true,
+  "full_testing_deferred": true
+}

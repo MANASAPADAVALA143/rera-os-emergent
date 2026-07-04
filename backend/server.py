@@ -83,6 +83,11 @@ class Project(BaseModel):
     start_date: str
     completion_date: str
     status: str = "active"
+    # Regulatory identifiers (for QPR)
+    developer_pan: Optional[str] = None
+    promoter_din: Optional[str] = None
+    gstin: Optional[str] = None
+    qpr_deadline: Optional[str] = None  # ISO date string
 
 
 class Booking(BaseModel):
@@ -227,6 +232,8 @@ async def seed_sample_data():
         await db.users.insert_one(doc)
 
     # Seed projects
+    from datetime import date
+    today = datetime.now(timezone.utc).date()
     projects = [
         Project(
             name="Skyline Residences", rera_number="MH/RERA/A51900012345",
@@ -235,6 +242,8 @@ async def seed_sample_data():
             construction_progress=62, utilization_percentage=55,
             escrow_balance=48_50_00_000, withdrawn=32_00_00_000, total_collected=115_00_00_000,
             start_date="2023-04-01", completion_date="2026-12-31",
+            developer_pan="AABCS1234K", promoter_din="00123456", gstin="27AABCS1234K1Z5",
+            qpr_deadline=(today + timedelta(days=18)).isoformat(),
         ),
         Project(
             name="Urban Heights", rera_number="KA/RERA/PRM/1234567",
@@ -243,6 +252,8 @@ async def seed_sample_data():
             construction_progress=38, utilization_percentage=41,
             escrow_balance=22_10_00_000, withdrawn=14_50_00_000, total_collected=55_00_00_000,
             start_date="2024-01-15", completion_date="2027-06-30",
+            developer_pan="AAECU5678M", promoter_din="00234567", gstin="29AAECU5678M1Z9",
+            qpr_deadline=(today + timedelta(days=5)).isoformat(),
         ),
         Project(
             name="Emerald Bay", rera_number="TG/RERA/A00098765432",
@@ -251,6 +262,8 @@ async def seed_sample_data():
             construction_progress=85, utilization_percentage=79,
             escrow_balance=8_20_00_000, withdrawn=48_00_00_000, total_collected=68_00_00_000,
             start_date="2022-09-01", completion_date="2026-03-31",
+            developer_pan="AACCE9012N", promoter_din="00345678", gstin="36AACCE9012N1Z1",
+            qpr_deadline=(today + timedelta(days=12)).isoformat(),
         ),
     ]
     for p in projects:
@@ -576,11 +589,15 @@ async def export_qpr(project_id: str, format: str = "pdf", current=Depends(get_c
         w.writerow(["Section", "Field", "Value"])
         w.writerow(["Project", "Name", p["name"]])
         w.writerow(["Project", "RERA Registration Number", p["rera_number"]])
+        w.writerow(["Project", "Developer PAN", p.get("developer_pan") or ""])
+        w.writerow(["Project", "Promoter DIN", p.get("promoter_din") or ""])
+        w.writerow(["Project", "GSTIN", p.get("gstin") or ""])
         w.writerow(["Project", "Location", p["location"]])
         w.writerow(["Project", "Total Units", p["total_units"]])
         w.writerow(["Project", "Reporting Quarter", data["quarter"]])
         w.writerow(["Project", "Total Project Cost (INR)", p["total_project_cost"]])
         w.writerow(["Project", "Completion Date", p["completion_date"]])
+        w.writerow(["Project", "QPR Filing Deadline", p.get("qpr_deadline") or ""])
         w.writerow([])
         w.writerow(["Collections", "Units Booked", t["units_booked"]])
         w.writerow(["Collections", "Gross Collections (INR)", t["gross"]])
@@ -636,11 +653,15 @@ async def export_qpr(project_id: str, format: str = "pdf", current=Depends(get_c
     proj_rows = [
         ["Project Name", p["name"]],
         ["RERA Registration Number", p["rera_number"]],
+        ["Developer PAN", p.get("developer_pan") or "—"],
+        ["Promoter DIN", p.get("promoter_din") or "—"],
+        ["GSTIN", p.get("gstin") or "—"],
         ["Location", p["location"]],
         ["Total Units", str(p["total_units"])],
         ["Total Project Cost", _fmt_inr(p["total_project_cost"])],
         ["Start Date", p["start_date"]],
         ["Expected Completion", p["completion_date"]],
+        ["QPR Filing Deadline", p.get("qpr_deadline") or "—"],
     ]
     tbl = Table(proj_rows, colWidths=[60*mm, 110*mm])
     tbl.setStyle(TableStyle([
@@ -768,6 +789,48 @@ async def cfo_dashboard(current=Depends(get_current_user)):
     avg_utilization = sum(p["utilization_percentage"] for p in projects) / max(len(projects), 1)
     avg_progress = sum(p["construction_progress"] for p in projects) / max(len(projects), 1)
 
+    # Compute real-time alerts
+    alerts = []
+    today = datetime.now(timezone.utc).date()
+    for p in projects:
+        progress = p.get("construction_progress", 0)
+        utilization = p.get("utilization_percentage", 0)
+        # Escrow utilization > 90% of certified progress
+        if progress > 0:
+            ratio = (utilization / progress) * 100
+            if ratio >= 90:
+                alerts.append({
+                    "type": "escrow_ceiling",
+                    "severity": "high",
+                    "project_id": p["id"], "project_name": p["name"],
+                    "title": f"{p['name']}: escrow utilization at {ratio:.0f}% of certified progress",
+                    "detail": f"Utilization {utilization}% vs progress {progress}%. Approaching RERA withdrawal ceiling.",
+                })
+        # QPR deadline within 7 days
+        deadline = p.get("qpr_deadline")
+        if deadline:
+            try:
+                dl = datetime.fromisoformat(deadline).date()
+                days = (dl - today).days
+                if 0 <= days <= 7:
+                    alerts.append({
+                        "type": "qpr_deadline",
+                        "severity": "high" if days <= 3 else "medium",
+                        "project_id": p["id"], "project_name": p["name"],
+                        "title": f"{p['name']}: QPR filing due in {days} day{'s' if days != 1 else ''}",
+                        "detail": f"Deadline {deadline}. Ensure draft is reviewed by compliance + CA.",
+                    })
+                elif days < 0:
+                    alerts.append({
+                        "type": "qpr_overdue",
+                        "severity": "high",
+                        "project_id": p["id"], "project_name": p["name"],
+                        "title": f"{p['name']}: QPR OVERDUE by {abs(days)} day{'s' if abs(days) != 1 else ''}",
+                        "detail": f"Deadline {deadline} has passed. Immediate action required.",
+                    })
+            except Exception:
+                pass
+
     return {
         "kpis": {
             "total_escrow_balance": total_escrow_balance,
@@ -782,6 +845,7 @@ async def cfo_dashboard(current=Depends(get_current_user)):
         },
         "projects": projects,
         "recent_flags": flags[:5],
+        "alerts": alerts,
         "chart_escrow_vs_withdrawal": [
             {"name": p["name"], "escrow": p["escrow_balance"], "withdrawn": p["withdrawn"]}
             for p in projects

@@ -149,10 +149,11 @@ export default function Compliance() {
                 <tr className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                   <th className="text-left py-3 px-4">Project</th>
                   <th className="text-left py-3 px-4">RERA Number</th>
-                  <th className="text-left py-3 px-4">Location</th>
+                  <th className="text-left py-3 px-4">PAN</th>
+                  <th className="text-left py-3 px-4">DIN</th>
+                  <th className="text-left py-3 px-4">GSTIN</th>
                   <th className="text-right py-3 px-4">Escrow %</th>
-                  <th className="text-right py-3 px-4">Total Cost</th>
-                  <th className="text-left py-3 px-4">Completion</th>
+                  <th className="text-left py-3 px-4">QPR Deadline</th>
                 </tr>
               </thead>
               <tbody>
@@ -160,10 +161,11 @@ export default function Compliance() {
                   <tr key={p.id} className="border-b border-slate-100 hover:bg-slate-50">
                     <td className="py-3 px-4 font-medium text-slate-900">{p.name}</td>
                     <td className="py-3 px-4 text-slate-700 font-mono text-xs">{p.rera_number}</td>
-                    <td className="py-3 px-4 text-slate-700">{p.location}</td>
+                    <td className="py-3 px-4 text-slate-700 font-mono text-xs">{p.developer_pan || "—"}</td>
+                    <td className="py-3 px-4 text-slate-700 font-mono text-xs">{p.promoter_din || "—"}</td>
+                    <td className="py-3 px-4 text-slate-700 font-mono text-xs">{p.gstin || "—"}</td>
                     <td className="py-3 px-4 text-right text-slate-900">{p.escrow_percentage}%</td>
-                    <td className="py-3 px-4 text-right text-slate-900">{formatINR(p.total_project_cost)}</td>
-                    <td className="py-3 px-4 text-slate-700">{p.completion_date}</td>
+                    <td className="py-3 px-4 text-slate-700">{p.qpr_deadline || "—"}</td>
                   </tr>
                 ))}
               </tbody>

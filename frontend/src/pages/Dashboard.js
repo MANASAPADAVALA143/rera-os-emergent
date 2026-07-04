@@ -23,7 +23,7 @@ export default function Dashboard() {
 
   if (!data) return <div className="text-slate-500">Loading dashboard…</div>;
 
-  const { kpis, projects, recent_flags, chart_escrow_vs_withdrawal, chart_progress_vs_utilization } = data;
+  const { kpis, projects, recent_flags, chart_escrow_vs_withdrawal, chart_progress_vs_utilization, alerts = [] } = data;
 
   const KPIS = [
     { label: "Total Escrow Balance", value: formatINR(kpis.total_escrow_balance), icon: Wallet, tone: "text-blue-600" },
@@ -41,6 +41,29 @@ export default function Dashboard() {
         </h1>
         <p className="text-slate-500 mt-1">Live view across {kpis.active_projects} active projects.</p>
       </div>
+
+      {/* Real-time alert banner */}
+      {alerts.length > 0 && (
+        <div data-testid="alerts-banner" className="border border-red-200 bg-gradient-to-r from-red-50 via-red-50 to-white rounded-sm overflow-hidden">
+          <div className="flex items-center gap-2 px-5 py-2.5 bg-red-100/50 border-b border-red-200">
+            <BellRing className="w-4 h-4 text-red-700" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-red-800">
+              {alerts.length} active alert{alerts.length !== 1 ? "s" : ""} · immediate attention
+            </span>
+          </div>
+          <ul className="divide-y divide-red-100">
+            {alerts.map((a, i) => (
+              <li key={i} data-testid={`alert-${a.type}-${a.project_id}`} className="flex items-start gap-3 px-5 py-3">
+                <AlertTriangle className={`w-4 h-4 shrink-0 mt-0.5 ${a.severity === "high" ? "text-red-600" : "text-amber-600"}`} />
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-slate-900">{a.title}</div>
+                  <div className="text-xs text-slate-600 mt-0.5">{a.detail}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* KPI grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
