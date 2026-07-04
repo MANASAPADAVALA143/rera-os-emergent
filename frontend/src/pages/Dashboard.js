@@ -3,7 +3,7 @@ import { api, formatINR } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { AlertTriangle, TrendingUp, Wallet, Building2, FileWarning, PieChart as PieIcon } from "lucide-react";
+import { AlertTriangle, TrendingUp, Wallet, Building2, FileWarning, PieChart as PieIcon, BellRing } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, LineChart, Line, CartesianGrid, Legend,
 } from "recharts";

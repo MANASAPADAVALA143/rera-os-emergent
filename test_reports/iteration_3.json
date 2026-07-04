@@ -1,0 +1,18 @@
+{
+  "summary": "Frontend retest after BellRing import fix in Dashboard.js. All 5 demo roles now load Dashboard successfully with no runtime errors. KPI cards, both charts (Escrow vs Withdrawal, Progress vs Utilization), CFO alerts-banner, Compliance Project Setup PAN/DIN/GSTIN/QPR Deadline columns, and QPR PDF/CSV export buttons all render correctly. Sidebar link counts match expected per role.",
+  "tested_scope": ["frontend", "auth", "integration"],
+  "passed": [
+    "Login + Dashboard load OK for all 5 roles (admin/cfo/accounts/compliance/sales @rera-os.com / demo1234) — no 'BellRing is not defined' or other runtime errors",
+    "Sidebar link counts match spec: admin=5, cfo=4, accounts=2, compliance=2, sales=2",
+    "Dashboard KPI cards + both recharts charts (Escrow vs Withdrawal, Construction Progress vs Utilization) render for every role (8 recharts SVG surfaces detected)",
+    "CFO alerts-banner (data-testid='alerts-banner') visible with '3 ACTIVE ALERTS' header + 2 escrow_ceiling (Urban Heights 108%, Emerald Bay 93%) + 1 qpr_deadline (Urban Heights, 5 days, 2026-07-09)",
+    "Compliance > Project Setup tab: PAN, DIN, GSTIN, QPR Deadline columns all present; sample values AABCS1234K / 00123456 / 27AABCS1234K1Z5 rendered",
+    "Compliance > QPR Status tab: 3 PDF buttons (data-testid='export-qpr-pdf-{id}') + 3 CSV buttons (data-testid='export-qpr-csv-{id}') present — one per project"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "100% (from iteration_2)", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Actual PDF/CSV file download not triggered via click in this pass (buttons verified present with correct data-testid). Backend export endpoints already validated 200 in iteration_2."
+}
