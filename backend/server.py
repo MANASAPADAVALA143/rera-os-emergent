@@ -153,6 +153,33 @@ class RiskFlag(BaseModel):
     resolved: bool = False
 
 
+class ProjectCreate(BaseModel):
+    name: str
+    rera_number: str
+    location: str
+    total_units: int
+    total_project_cost: float
+    total_collections_target: float
+    escrow_percentage: float = 70.0
+    start_date: str
+    completion_date: str
+    developer_pan: str  # required
+    promoter_din: str   # required
+    gstin: Optional[str] = None
+    qpr_deadline: Optional[str] = None
+
+
+import re
+
+def _validate_pan(pan: str) -> None:
+    if not pan or not re.fullmatch(r"[A-Z]{5}[0-9]{4}[A-Z]", pan.upper()):
+        raise HTTPException(status_code=400, detail="Developer PAN must be a valid 10-character PAN (e.g., AABCS1234K)")
+
+def _validate_din(din: str) -> None:
+    if not din or not re.fullmatch(r"\d{8}", din):
+        raise HTTPException(status_code=400, detail="Promoter DIN must be 8 digits (e.g., 00123456)")
+
+
 class ChatRequest(BaseModel):
     message: str
     session_id: Optional[str] = None
@@ -406,6 +433,37 @@ async def get_project(project_id: str, current=Depends(get_current_user)):
     if not p:
         raise HTTPException(status_code=404, detail="Project not found")
     return p
+
+
+@api_router.post("/projects")
+async def create_project(req: ProjectCreate, current=Depends(get_current_user)):
+    if current["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin only")
+    _validate_pan(req.developer_pan)
+    _validate_din(req.promoter_din)
+    project = Project(
+        **req.model_dump(),
+        construction_progress=0.0, utilization_percentage=0.0,
+        escrow_balance=0.0, withdrawn=0.0, total_collected=0.0,
+    )
+    project.developer_pan = req.developer_pan.upper()
+    await db.projects.insert_one(project.model_dump())
+    return project
+
+
+@api_router.put("/projects/{project_id}")
+async def update_project(project_id: str, req: ProjectCreate, current=Depends(get_current_user)):
+    if current["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin only")
+    _validate_pan(req.developer_pan)
+    _validate_din(req.promoter_din)
+    existing = await db.projects.find_one({"id": project_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Project not found")
+    update = req.model_dump()
+    update["developer_pan"] = update["developer_pan"].upper()
+    await db.projects.update_one({"id": project_id}, {"$set": update})
+    return {**existing, **update}
 
 
 # ============ Bookings ============
