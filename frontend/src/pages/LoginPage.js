@@ -42,7 +42,7 @@ export default function LoginPage() {
           <div className="w-8 h-8 rounded-sm bg-white grid place-items-center">
             <ShieldCheck className="w-4 h-4 text-slate-900" />
           </div>
-          <span className="font-heading font-bold text-lg">RERA OS</span>
+          <span className="font-heading font-bold text-lg">Gnanova RERA OS</span>
         </div>
         <div>
           <h2 className="font-heading text-4xl font-black tracking-tighter leading-tight">
@@ -52,7 +52,7 @@ export default function LoginPage() {
             One OS for escrow, GST/TDS, QPR, and every rupee that flows through your projects.
           </p>
         </div>
-        <div className="relative text-xs text-slate-400">© {new Date().getFullYear()} RERA OS</div>
+        <div className="relative text-xs text-slate-400">© {new Date().getFullYear()} Gnanova AI</div>
       </div>
 
       {/* right: form */}
@@ -63,7 +63,7 @@ export default function LoginPage() {
             <div className="w-8 h-8 rounded-sm bg-slate-900 grid place-items-center">
               <ShieldCheck className="w-4 h-4 text-white" />
             </div>
-            <span className="font-heading font-bold text-lg">RERA OS</span>
+            <span className="font-heading font-bold text-lg">Gnanova RERA OS</span>
           </div>
           <h1 className="font-heading text-3xl font-black tracking-tight text-slate-900">Sign in</h1>
           <p className="mt-2 text-slate-500">Access your compliance OS.</p>

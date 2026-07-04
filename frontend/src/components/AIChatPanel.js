@@ -14,7 +14,7 @@ const SUGGESTED = [
 
 export default function AIChatPanel({ open, onOpenChange }) {
   const [messages, setMessages] = useState([
-    { role: "assistant", content: "Hi. I'm your **RERA Compliance Copilot**. Ask about escrow risk, GST/TDS obligations, QPR status, or open risk flags." },
+    { role: "assistant", content: "Hi. I'm your **Gnanova RERA Compliance Copilot**. Ask about escrow risk, GST/TDS obligations, QPR status, or open risk flags." },
   ]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -92,7 +92,7 @@ export default function AIChatPanel({ open, onOpenChange }) {
               <Bot className="w-4 h-4 text-white" />
             </div>
             <div>
-              <div className="text-slate-900">RERA Compliance Copilot</div>
+              <div className="text-slate-900">Gnanova RERA Compliance Copilot</div>
               <div className="text-xs text-slate-500 font-normal">Claude Sonnet 4.5 · grounded in live data</div>
             </div>
           </SheetTitle>

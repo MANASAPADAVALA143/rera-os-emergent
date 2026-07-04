@@ -30,7 +30,7 @@ function Sidebar({ user, onNavigate }) {
           <div className="w-8 h-8 rounded-sm bg-white grid place-items-center">
             <ShieldCheck className="w-4 h-4 text-slate-900" />
           </div>
-          <span className="font-heading font-bold text-white text-lg">RERA OS</span>
+          <span className="font-heading font-bold text-white text-lg">Gnanova RERA OS</span>
         </div>
       </div>
       <nav className="flex-1 p-3 space-y-1">

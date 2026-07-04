@@ -22,7 +22,7 @@ export default function LandingPage() {
             <div className="w-8 h-8 rounded-sm bg-slate-900 grid place-items-center">
               <ShieldCheck className="w-4 h-4 text-white" />
             </div>
-            <span className="font-heading font-bold tracking-tight text-lg">RERA OS</span>
+            <span className="font-heading font-bold tracking-tight text-lg">Gnanova RERA OS</span>
           </Link>
           <div className="hidden md:flex items-center gap-8">
             {NAV_LINKS.map(l => (
@@ -56,7 +56,7 @@ export default function LandingPage() {
             </h1>
             <p className="mt-8 text-lg text-slate-600 leading-relaxed max-w-xl">
               Fragmented Excel, delayed QPRs, blind escrow withdrawals — the three pain points that
-              turn ₹100 Cr projects into ₹5 Cr penalties. RERA OS closes the loop between collections,
+              turn ₹100 Cr projects into ₹5 Cr penalties. Gnanova RERA OS closes the loop between collections,
               escrow, GST/TDS and quarterly filings — <span className="text-slate-900 font-medium">in real time.</span>
             </p>
             <div className="mt-10 flex flex-col sm:flex-row gap-3">
@@ -87,7 +87,7 @@ export default function LandingPage() {
                   <div className="w-2.5 h-2.5 rounded-full bg-slate-200"></div>
                   <div className="w-2.5 h-2.5 rounded-full bg-slate-200"></div>
                 </div>
-                <div className="text-xs text-slate-400 font-mono">rera-os.com/dashboard</div>
+                <div className="text-xs text-slate-400 font-mono">app.gnanova.ai/dashboard</div>
               </div>
               <div className="p-5 space-y-4">
                 <div className="text-label">CFO Dashboard · Live</div>
@@ -364,9 +364,9 @@ export default function LandingPage() {
               <div className="w-7 h-7 rounded-sm bg-slate-900 grid place-items-center">
                 <ShieldCheck className="w-4 h-4 text-white" />
               </div>
-              <span className="font-heading font-bold tracking-tight">RERA OS</span>
+              <span className="font-heading font-bold tracking-tight">Gnanova RERA OS</span>
             </div>
-            <p className="mt-4 text-sm text-slate-500 max-w-sm">The finance-grade compliance OS for Indian real estate developers, CFOs, and CA firms.</p>
+            <p className="mt-4 text-sm text-slate-500 max-w-sm">The finance-grade compliance OS for Indian real estate developers, CFOs, and CA firms. A product of Gnanova AI.</p>
           </div>
           <div>
             <div className="text-label mb-3">Product</div>
@@ -382,11 +382,12 @@ export default function LandingPage() {
               <li><Link to="/login" className="hover:text-slate-900">Book a Demo</Link></li>
               <li><Link to="/login" className="hover:text-slate-900">Start Free Trial</Link></li>
               <li className="text-slate-500">Mumbai · Bengaluru</li>
+              <li><a href="mailto:manusmile0587@gmail.com" className="hover:text-slate-900">manusmile0587@gmail.com</a></li>
             </ul>
           </div>
         </div>
         <div className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-          © {new Date().getFullYear()} RERA OS · Built for Indian real estate compliance
+          © {new Date().getFullYear()} Gnanova AI · Gnanova RERA OS · Built for Indian real estate compliance
         </div>
       </footer>
     </div>
