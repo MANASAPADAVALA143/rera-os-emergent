@@ -1,0 +1,172 @@
+{
+  "project_context": {
+    "name": "Real Estate RERA Finance & Compliance OS",
+    "domain": "B2B SaaS / Real Estate Finance / Compliance",
+    "target_audience": "Real Estate Developers, CFOs, CA firms in India",
+    "tone": "Professional, authoritative, transparent, secure, high-end business"
+  },
+  "theme_and_archetype": {
+    "theme": "LIGHT",
+    "archetype": "Archetype 4: Swiss & High-Contrast",
+    "reasoning": "Real estate developers and CFOs need clarity, authority, and trust. A stark, clean aesthetic with generous whitespace and a highly disciplined color palette builds confidence. A slate/navy base provides the 'finance-grade' feel, while a single sharp accent ensures it's modern, not a stale template. Avoiding overused gradients in favor of structural grids."
+  },
+  "typography": {
+    "rules": "BANNED: Inter/Roboto for headings. MUST use real typography hierarchy.",
+    "headings": {
+      "family": "Cabinet Grotesk, sans-serif",
+      "weight_strategy": "Radical contrast (use font-light or font-black, avoid generic font-bold)",
+      "styling": "tracking-tight leading-none text-slate-900",
+      "scale": {
+        "h1": "text-5xl lg:text-6xl tracking-tighter",
+        "h2": "text-3xl lg:text-4xl tracking-tight",
+        "h3": "text-xl lg:text-2xl"
+      }
+    },
+    "body": {
+      "family": "IBM Plex Sans, sans-serif",
+      "styling": "leading-relaxed text-slate-600",
+      "scale": {
+        "base": "text-base",
+        "small": "text-sm",
+        "labels": "text-xs uppercase tracking-[0.2em] font-semibold text-slate-500"
+      }
+    }
+  },
+  "colors": {
+    "strategy": "Navy/slate base with a single highly visible accent color for actions.",
+    "backgrounds": {
+      "primary": "#FFFFFF",
+      "secondary": "#F8FAFC",
+      "sidebar": "#0F172A",
+      "nav": "bg-white/90 backdrop-blur-xl"
+    },
+    "text": {
+      "primary": "#0F172A",
+      "secondary": "#475569",
+      "tertiary": "#94A3B8",
+      "inverse": "#FFFFFF"
+    },
+    "borders": {
+      "subtle": "#E2E8F0",
+      "strong": "#CBD5E1"
+    },
+    "accent": {
+      "primary": "#2563EB",
+      "hover": "#1D4ED8",
+      "light": "#EFF6FF"
+    },
+    "functional": {
+      "escrow_safe": "#10B981",
+      "risk_flag": "#EF4444",
+      "warning": "#F59E0B"
+    }
+  },
+  "layout_and_spacing": {
+    "philosophy": "Generous whitespace. The 'Control Room' grid for dashboards. The 'Swiss Grid' for marketing.",
+    "spacing_scale": "p-8, p-12, gap-8. Containers with borders MUST have internal padding of p-6 or p-8.",
+    "grid_modes": {
+      "marketing": "grid-cols-1 md:grid-cols-12 gap-12. Asymmetrical bento layouts.",
+      "dashboard": "grid-cols-1 lg:grid-cols-4 gap-6. Every pixel utilized, h-full on children."
+    },
+    "surfaces": {
+      "marketing_cards": "Flat background, 1px border-slate-200, no shadow. Crisp edges.",
+      "dashboard_cards": "Flat white background, 1px border-slate-200, rounded-sm. Hover: -translate-y-1 shadow-lg.",
+      "sidebar": "Solid dark navy bg-slate-900. Text slate-300. Active states in bg-slate-800 text-white."
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-blue-600 text-white rounded-md px-6 py-3 font-medium hover:bg-blue-700 transition-colors",
+      "secondary": "bg-white text-slate-700 border border-slate-300 rounded-md px-6 py-3 font-medium hover:bg-slate-50 transition-colors",
+      "ghost": "text-slate-600 hover:text-slate-900 hover:bg-slate-100 px-4 py-2 rounded-md transition-colors"
+    },
+    "forms": {
+      "inputs": "Shadcn UI inputs. 1px border-slate-300, focus:border-blue-600 focus:ring-1 focus:ring-blue-600 rounded-md bg-white",
+      "labels": "text-sm font-medium text-slate-700 mb-1.5 block"
+    },
+    "tables": {
+      "style": "Clean, tabular arrays. border-b border-slate-200. text-sm. Left aligned.",
+      "headers": "uppercase tracking-wider text-xs font-semibold text-slate-500 bg-slate-50 py-3 px-4"
+    },
+    "charts": {
+      "library": "recharts",
+      "styling": "Remove grid lines or use very faint slate-100 lines. Use Accent Blue (#2563EB) and Slate (#94A3B8) for bars/lines to maintain the single-accent aesthetic."
+    },
+    "ai_chat_panel": {
+      "style": "Floating panel or sidebar overlay. Crystal glass header (bg-white/80 backdrop-blur-xl border-b border-slate-200). Message bubbles in Slate-100 (AI) and Blue-600 text-white (User)."
+    }
+  },
+  "images": {
+    "rules": "Use ONLY these URLs. NO placeholders.",
+    "hero_background": {
+      "url": "https://images.pexels.com/photos/11456766/pexels-photo-11456766.jpeg",
+      "description": "Modern high-rise commercial building representing real estate development."
+    },
+    "feature_architecture": {
+      "url": "https://images.pexels.com/photos/4534504/pexels-photo-4534504.jpeg",
+      "description": "Contemporary office building reflection."
+    },
+    "persona_cfo": {
+      "url": "https://images.pexels.com/photos/7580644/pexels-photo-7580644.jpeg",
+      "description": "Corporate CFO / CA firm professionals in a modern office."
+    },
+    "persona_developer": {
+      "url": "https://images.pexels.com/photos/7580648/pexels-photo-7580648.jpeg",
+      "description": "Diverse team discussing projects in an Indian corporate context."
+    },
+    "sponsor_logos": [
+      {
+        "url": "https://images.pexels.com/photos/15863000/pexels-photo-15863000.jpeg",
+        "description": "Minimalist tech company logo (OpenAI) for trust strip."
+      },
+      {
+        "url": "https://images.pexels.com/photos/15863044/pexels-photo-15863044.jpeg",
+        "description": "Minimalist tech company logo for trust strip."
+      }
+    ]
+  },
+  "pages_and_features": {
+    "landing_page": {
+      "hero": "Headline: 'Master RERA Compliance. Eliminate Escrow Risk.' Subtitle: 'The finance-grade OS for Indian real estate developers and CFOs.' Background image with bg-white/90 overlay (light theme) for high text contrast.",
+      "how_it_works": "4-step flow: Payment in -> Escrow check -> GST/TDS calc -> QPR update. Use crisp border-l-2 border-slate-200 timeline format.",
+      "features_grid": "6 items using a 3x2 bento grid. Icons: lucide-react (e.g., ShieldCheck, FileText, PieChart).",
+      "dashboard_preview": "High-fidelity mock of the CFO dashboard in a container with shadow-2xl and rounded-xl.",
+      "personas": "3 Cards (Developers, CA firms, CFOs) with persona_cfo and persona_developer images.",
+      "pricing": "3 Tiers. 'Enterprise' tier highlighted with Blue-600 border.",
+      "trust_section": "RERA-aligned logos using sponsor_logos."
+    },
+    "app_layout": {
+      "navigation": "Role-based Sidebar. bg-slate-900. Links: Dashboard, Accounts, Compliance, Sales, Settings. Active link bg-slate-800 border-l-4 border-blue-500.",
+      "topbar": "Crystal glass (bg-white/90 backdrop-blur-xl). Contains breadcrumbs, User Profile dropdown, and AI Chat toggle."
+    },
+    "cfo_dashboard": {
+      "kpi_cards": "Top row. grid-cols-4. Escrow Balance, RERA Utilization %, Pending GST, Risk Flags.",
+      "charts": "Escrow vs Withdrawal (BarChart), Construction Progress vs Utilization (LineChart).",
+      "risk_flags": "List of alerts (e.g., 'Warning: RERA Account #3 nearing withdrawal limit'). text-red-600."
+    },
+    "accounts_module": {
+      "layout": "2-column or wide table layout.",
+      "features": "Payment entry forms (Shadcn forms), Ledger tables (Shadcn tables), Auto-calc GST/TDS summary panels."
+    },
+    "compliance_module": {
+      "layout": "Tabbed interface (Shadcn Tabs).",
+      "tabs": "QPR Status, Project Setup, Document Checklist. Clean form layouts with generous spacing."
+    },
+    "sales_booking": {
+      "layout": "List view of units/bookings. Drawer (Shadcn Sheet) on click for payment schedules."
+    }
+  },
+  "testing": {
+    "requirements": "All interactive and key informational elements MUST include a data-testid attribute.",
+    "convention": "kebab-case, role-based. e.g., data-testid='hero-cta-button', data-testid='sidebar-accounts-link', data-testid='cfo-kpi-escrow'."
+  },
+  "motion": {
+    "strategy": "Minimalist micro-interactions. No aggressive bouncy animations.",
+    "hover_states": "Buttons and links must have explicit hover states (e.g., hover:bg-slate-50).",
+    "page_transitions": "Subtle fade-in for dashboard tabs."
+  },
+  "technology": {
+    "file_type": "javascript (.js/.jsx) NOT typescript",
+    "libraries": "Tailwind CSS, Shadcn UI primitives, Recharts for charts, lucide-react for icons."
+  }
+}
