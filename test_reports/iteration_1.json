@@ -1,0 +1,30 @@
+{
+  "summary": "First end-to-end smoke test of RERA Finance & Compliance OS. All 14 backend checks and the primary frontend flow (landing -> login -> CFO dashboard -> AI chat streaming) passed. Data was seeded correctly (3 projects, 12 bookings, 36 payments, 3 QPRs, 5 risk flags). RBAC enforced, GST/TDS/escrow auto-calculation verified. Claude Sonnet 4.5 SSE streaming returned delta+done events.",
+  "tested_scope": ["backend", "frontend", "auth", "integration"],
+  "passed": [
+    "GET /api/auth/demo-users -> 5 users",
+    "POST /api/auth/login for admin/cfo/accounts/compliance/sales -> 200 + role JWT",
+    "GET /api/auth/me with Bearer token -> returns role=cfo",
+    "GET /api/dashboard/cfo -> all KPIs present (total_escrow_balance=78.87Cr, total_collected=238.10Cr, gst_liability=32.23L, open_risk_flags=5, active_projects=3) + charts + projects",
+    "GET /api/projects -> Skyline Residences, Urban Heights, Emerald Bay",
+    "GET /api/bookings -> 12 bookings",
+    "GET /api/payments -> 36 records with gst_amount, tds_amount, escrow_split, net_amount",
+    "POST /api/payments as accounts -> auto-calc GST 5% (50000), TDS 1% (10000), escrow 70% (700000), net 990000 on 1,000,000 gross. Project total_collected/escrow_balance incremented.",
+    "POST /api/bookings as sales -> creates booking with 4-step payment_schedule (10/30/40/20%)",
+    "GET /api/qpr -> 3 draft records",
+    "POST /api/qpr/generate/{id} as compliance -> new draft created",
+    "GET /api/risk-flags -> 5 flags",
+    "RBAC: POST /api/payments as sales -> 403; POST /api/bookings as accounts -> 403",
+    "POST /api/ai/chat (SSE) -> 200, delta events received (16 chunks) and done event fired",
+    "Frontend landing loads with hero + nav",
+    "Login via demo-user-cfo quick-select redirects to /app/dashboard",
+    "CFO dashboard renders 4 KPI cards, both charts, 3 project rows",
+    "AI Copilot panel opens and streams a response containing 'escrow/risk' text"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Initial urllib SSE request returned 403 (edge/WAF blocked no-UA client); retesting with requests library succeeded 200 with delta+done. Not a product issue."
+}
