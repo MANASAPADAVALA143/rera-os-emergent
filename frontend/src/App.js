@@ -9,6 +9,7 @@ import Accounts from "@/pages/Accounts";
 import Compliance from "@/pages/Compliance";
 import Sales from "@/pages/Sales";
 import Settings from "@/pages/Settings";
+import ConstructionCFO from "@/pages/ConstructionCFO";
 import "@/App.css";
 
 function Protected({ children }) {
@@ -31,6 +32,7 @@ function App() {
             <Route path="accounts" element={<Accounts />} />
             <Route path="compliance" element={<Compliance />} />
             <Route path="sales" element={<Sales />} />
+            <Route path="construction/:view" element={<ConstructionCFO />} />
             <Route path="settings" element={<Settings />} />
           </Route>
         </Routes>

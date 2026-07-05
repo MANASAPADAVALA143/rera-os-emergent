@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   LayoutDashboard, Wallet, ShieldCheck, Home, Settings as SettingsIcon,
-  Bot, LogOut, Menu, User as UserIcon,
+  Bot, LogOut, Menu, User as UserIcon, HardHat, ChevronRight,
 } from "lucide-react";
 import AIChatPanel from "@/components/AIChatPanel";
 
@@ -21,8 +21,19 @@ const NAV = [
   { to: "/app/settings", label: "Settings", icon: SettingsIcon, roles: ["admin"] },
 ];
 
+const CCFO_NAV = [
+  { to: "/app/construction/dashboard", label: "CFO Dashboard", roles: ["admin","cfo","accounts","compliance","sales"] },
+  { to: "/app/construction/projects", label: "Project Tracker", roles: ["admin","cfo","compliance"] },
+  { to: "/app/construction/finance", label: "Finance & Accounts", roles: ["admin","cfo","accounts"] },
+  { to: "/app/construction/operations", label: "Operations", roles: ["admin","cfo","compliance"] },
+  { to: "/app/construction/receivables", label: "Receivables", roles: ["admin","cfo","accounts","sales"] },
+  { to: "/app/construction/reports", label: "Reports", roles: ["admin","cfo","accounts","compliance"] },
+];
+
 function Sidebar({ user, onNavigate }) {
   const links = NAV.filter(n => n.roles.includes(user?.role));
+  const ccfoLinks = CCFO_NAV.filter(n => n.roles.includes(user?.role));
+  const [ccfoOpen, setCcfoOpen] = useState(true);
   return (
     <div className="h-full flex flex-col bg-slate-900 text-slate-300 w-64">
       <div className="p-6 border-b border-slate-800">
@@ -33,7 +44,7 @@ function Sidebar({ user, onNavigate }) {
           <span className="font-heading font-bold text-white text-lg">Gnanova RERA OS</span>
         </div>
       </div>
-      <nav className="flex-1 p-3 space-y-1">
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
         {links.map(l => (
           <NavLink
             key={l.to}
@@ -42,16 +53,37 @@ function Sidebar({ user, onNavigate }) {
             onClick={onNavigate}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-2.5 rounded-sm text-sm transition-colors ${
-                isActive
-                  ? "bg-slate-800 text-white border-l-4 border-blue-500 pl-2"
-                  : "hover:bg-slate-800/60 hover:text-white"
+                isActive ? "bg-slate-800 text-white border-l-4 border-blue-500 pl-2" : "hover:bg-slate-800/60 hover:text-white"
               }`
             }
           >
-            <l.icon className="w-4 h-4" />
-            {l.label}
+            <l.icon className="w-4 h-4" /> {l.label}
           </NavLink>
         ))}
+        {ccfoLinks.length > 0 && (
+          <div className="pt-3 mt-3 border-t border-slate-800">
+            <button data-testid="sidebar-ccfo-toggle" onClick={() => setCcfoOpen(!ccfoOpen)} className="w-full flex items-center gap-2 px-3 py-2 text-xs uppercase tracking-wider text-slate-400 hover:text-white">
+              <HardHat className="w-3.5 h-3.5" />
+              ConstructionCFO
+              <ChevronRight className={`w-3.5 h-3.5 ml-auto transition-transform ${ccfoOpen ? "rotate-90" : ""}`} />
+            </button>
+            {ccfoOpen && (
+              <div className="mt-1 space-y-0.5">
+                {ccfoLinks.map(l => (
+                  <NavLink key={l.to} to={l.to} onClick={onNavigate}
+                    data-testid={`sidebar-ccfo-${l.label.toLowerCase().replace(/[^a-z]+/g,'-')}`}
+                    className={({ isActive }) =>
+                      `flex items-center gap-2 pl-9 pr-3 py-2 rounded-sm text-sm transition-colors ${
+                        isActive ? "bg-slate-800 text-white border-l-4 border-orange-400 pl-8" : "hover:bg-slate-800/60 hover:text-white"
+                      }`
+                    }>
+                    {l.label}
+                  </NavLink>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </nav>
       <div className="p-4 border-t border-slate-800 text-xs text-slate-500">
         Signed in as <span className="text-slate-300 capitalize">{user?.role}</span>

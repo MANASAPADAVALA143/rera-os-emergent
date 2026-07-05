@@ -825,6 +825,69 @@ async def export_qpr(project_id: str, format: str = "pdf", current=Depends(get_c
 
 # ============ Risk Flags ============
 
+@api_router.get("/construction/report/{report_type}")
+async def construction_report(report_type: str, current=Depends(get_current_user)):
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.pagesizes import A4
+    import io
+    titles = {
+        "project-pl": "Project-wise P&L Statement",
+        "consolidated-pl": "Consolidated P&L Statement",
+        "balance-sheet": "Balance Sheet",
+        "cash-flow": "Cash Flow Statement",
+        "gst-summary": "GST Summary Report",
+        "tds-certificates": "TDS Certificates (Form 26Q)",
+        "boq-actual": "BOQ vs Actual Report",
+        "board-summary": "Board Executive Summary",
+        "rera-qpr": "RERA QPR Report",
+    }
+    title = titles.get(report_type, "Report")
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=A4)
+    w, h = A4
+    # Watermark
+    c.setFont("Helvetica-Bold", 48)
+    c.setFillColorRGB(0.95, 0.90, 0.90)
+    c.saveState(); c.translate(w/2, h/2); c.rotate(30)
+    c.drawCentredString(0, 0, "DEMO — NOT FOR FILING")
+    c.restoreState()
+    # Header
+    c.setFillColorRGB(0.06, 0.09, 0.16); c.setFont("Helvetica-Bold", 16)
+    c.drawString(50, h-60, "Gnanova ConstructionCFO")
+    c.setFillColorRGB(0.4, 0.45, 0.55); c.setFont("Helvetica", 10)
+    c.drawString(50, h-78, f"Report: {title}")
+    c.drawString(50, h-92, f"Generated: {datetime.now(timezone.utc).isoformat()}")
+    c.line(50, h-100, w-50, h-100)
+    # Body — summary numbers
+    c.setFillColorRGB(0.06, 0.09, 0.16); c.setFont("Helvetica-Bold", 12)
+    c.drawString(50, h-140, "Summary Snapshot")
+    c.setFont("Helvetica", 10); c.setFillColorRGB(0.2, 0.25, 0.35)
+    rows = [
+        ("Total Active Projects", "5"),
+        ("Total Contract Value", "Rs 47.5 Cr"),
+        ("Revenue Recognised (POC)", "Rs 28.2 Cr"),
+        ("Total Cost Incurred", "Rs 22.8 Cr"),
+        ("Gross Margin", "19.2%"),
+        ("Cash Balance", "Rs 3.4 Cr"),
+        ("Pending Receivables", "Rs 8.6 Cr"),
+        ("Overdue Payments", "Rs 1.2 Cr"),
+    ]
+    y = h-170
+    for label, val in rows:
+        c.drawString(60, y, label); c.drawRightString(w-60, y, val)
+        c.setStrokeColorRGB(0.9, 0.92, 0.96); c.line(50, y-4, w-50, y-4)
+        y -= 20
+    # Footer
+    c.setFillColorRGB(0.4, 0.45, 0.55); c.setFont("Helvetica", 8)
+    c.drawString(50, 40, "A product of Gnanova AI  |  manusmile0587@gmail.com  |  gnanova.pro")
+    c.drawRightString(w-50, 40, "Page 1 of 1")
+    c.showPage(); c.save()
+    pdf = buf.getvalue(); buf.close()
+    safe = report_type.replace("/", "_")
+    return Response(content=pdf, media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="Gnanova_{safe}.pdf"'})
+
+
 @api_router.get("/risk-flags")
 async def get_risk_flags(current=Depends(get_current_user)):
     flags = await db.risk_flags.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
