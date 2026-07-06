@@ -1,0 +1,24 @@
+{
+  "summary": "Verified ConstructionCFO module addition to Gnanova RERA OS. All 5 role logins work; existing modules (dashboard, accounts, compliance, sales, settings) render without regression. ConstructionCFO sidebar group with 6 sub-items shows correct role-based visibility (CFO=all, Accounts=4, Sales=2). All 6 CCFO routes load with expected content (KPIs, project drilldown w/ BOQ/WIP/Milestones/Back, Finance P&L+GST+TDS+AP tabs, Ops 4 tabs, Receivables aging). All 9 backend PDF endpoints (/api/construction/report/{id}) return 200 application/pdf with 'Gnanova ConstructionCFO' header and 'DEMO — NOT FOR FILING' watermark verified via pypdf text extraction.",
+  "tested_scope": ["frontend", "backend", "auth", "integration"],
+  "passed": [
+    "Login OK for all 5 roles: admin/cfo/accounts/compliance/sales @rera-os.com with demo1234",
+    "Existing /app/dashboard renders KPIs (Escrow ₹78.80Cr, GST, Risk Flags) + alerts + charts",
+    "Existing /app/accounts, /app/compliance (QPR), /app/sales (Bookings), /app/settings all render",
+    "CONSTRUCTIONCFO sidebar group visible with collapsible toggle; CFO sees 6 sub-items (CFO Dashboard, Project Tracker, Finance & Accounts, Operations, Receivables, Reports)",
+    "All 6 CCFO routes load: /app/construction/{dashboard,projects,finance,operations,receivables,reports}",
+    "Project Tracker: 5 rows; click opens drill-down containing BOQ, WIP, Milestone content; Back button present",
+    "Finance tab has GST + TDS content; Operations shows Material/Labour/Subcontractor/Equipment tabs",
+    "Receivables page renders with aging/overdue content",
+    "Reports page shows 9 download buttons",
+    "Role visibility: Accounts sees 4 CCFO items (CFO Dashboard, Finance & Accounts, Receivables, Reports); Sales sees 2 (CFO Dashboard, Receivables)",
+    "Backend GET /api/construction/report/{id} for all 9 report_types (project-pl, consolidated-pl, balance-sheet, cash-flow, gst-summary, tds-certificates, boq-actual, board-summary, rera-qpr) returns 200 application/pdf ~2.3KB each with %PDF-1.3 header",
+    "PDF content includes 'Gnanova ConstructionCFO' header and 'DEMO — NOT FOR FILING' watermark (extracted via pypdf on all 9 files sampled)"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Construction data endpoints (e.g. /api/construction/dashboard) return 404 — this is expected as frontend uses client-side static data; only the /api/construction/report/{id} endpoint is backend-served (confirmed in server.py line 828). No regression in existing modules."
+}
