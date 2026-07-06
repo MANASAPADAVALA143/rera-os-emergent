@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { AlertTriangle, TrendingDown, ExternalLink, Loader2 } from "lucide-react";
+import { AlertTriangle, TrendingDown, ExternalLink, Loader2, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { API } from "@/lib/api";
 
 const formatAED = (n) => {
   if (n === null || n === undefined) return "—";
@@ -149,6 +150,30 @@ export function LeakageTable({ windowDays = 14 }) {
 
   useEffect(() => { load(windowDays); }, [windowDays]);
 
+  const handleExportCsv = async () => {
+    try {
+      const token = localStorage.getItem("rera_token");
+      const res = await fetch(`${API}/leakage/scan.csv?window_days=${windowDays}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      // Prefer server-provided filename
+      const cd = res.headers.get("content-disposition") || "";
+      const m = /filename="([^"]+)"/.exec(cd);
+      a.download = m ? m[1] : `revenue-leakage.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(String(e.message || e));
+    }
+  };
+
   if (error) return <div className="text-sm text-red-700">Error: {String(error)}</div>;
   if (!data) return (
     <div className="flex items-center gap-2 text-slate-500 text-sm">
@@ -160,6 +185,24 @@ export function LeakageTable({ windowDays = 14 }) {
 
   return (
     <div className="space-y-5" data-testid="leakage-table-view">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-xs text-slate-500">
+          Scanned {summary.scanned_spas} SPA{summary.scanned_spas === 1 ? "" : "s"} at{" "}
+          {new Date(summary.scanned_at).toLocaleString()}
+        </div>
+        <Button
+          data-testid="leakage-export-csv"
+          variant="outline"
+          size="sm"
+          onClick={handleExportCsv}
+          disabled={summary.flagged_count === 0}
+          className="text-xs"
+        >
+          <Download className="w-3.5 h-3.5 mr-1.5" />
+          Export CSV
+        </Button>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div className="p-4 bg-white border border-slate-200 rounded-sm">
           <div className="text-[10px] text-slate-500 uppercase tracking-wider">Flagged</div>

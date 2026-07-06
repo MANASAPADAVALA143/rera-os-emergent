@@ -68,6 +68,11 @@ See `/app/memory/test_credentials.md`
 
 ## Changelog
 
+### 2026-02-04 — CSV Export on Revenue Leakage tab
+- Backend: `GET /api/leakage/scan.csv?window_days=14&spa_id=?` — returns text/csv with `Content-Disposition: attachment`, metadata rows (`# scanned_at`, window, count, at-risk total, scanned SPAs), followed by the flagged rows.
+- Frontend: "Export CSV" button (`data-testid="leakage-export-csv"`) at the top of the Compliance → Revenue Leakage tab. Disabled when `flagged_count = 0`. Fetches with bearer token, uses server-provided filename.
+- Regression: `test_leakage_csv_export` + `test_leakage_csv_role_restriction` added — 16/16 pytest passing.
+
 ### 2026-02-04 — Revenue Leakage View + IFRS 16 Stub Adapter (Steps 1 & 2 of Fork Job)
 - **Step 1: Revenue Leakage** — new backend router `/app/backend/routers/leakage.py` with `GET /api/leakage/scan?window_days=14&spa_id=?`. Detects `payment_schedule[].milestone_ref` rows where the milestone has been triggered (via `construction.progress` or `milestone.event` events) but no matching billing signal (`payment.received` event OR matching `installment_receipt` row) exists within the configured window. Returns summary (flagged_count, total_at_risk in AED, oldest_days_overdue, window_days, scanned_spas) + flagged list. Role-gated to admin/cfo/compliance/accounts. Frontend: `LeakageCard` on CFO Dashboard + full `LeakageTable` as new "Revenue Leakage" tab in Compliance.
 - **Step 2: IFRS 16 Lease Adapter (STUB)** — new backend router `/app/backend/routers/ifrs16.py` with `GET /api/ifrs16/status | /leases | /leases/{spa_id}`. Reads lease fields from Task 01 event stream (`lease_commencement`, `lease_term_months`, `lease_payment_amt`), returns amortisation schedule using effective-interest + straight-line ROU depreciation at 6.5% IBR — clearly labeled `source: stub` with UI banner. Ready for single-line swap to real IFRS.ai API call once `IFRS_AI_BASE_URL` + `IFRS_AI_API_KEY` env vars are set. New sidebar item "IFRS 16 Leases" at `/app/ifrs16`.

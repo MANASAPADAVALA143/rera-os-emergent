@@ -86,3 +86,24 @@ def test_ifrs16_lease_detail_has_schedule():
 def test_ifrs16_missing_lease_404():
     r = requests.get(f"{API}/api/ifrs16/leases/NONEXISTENT", headers={"Authorization": f"Bearer {_token()}"})
     assert r.status_code == 404
+
+
+def test_leakage_csv_export():
+    r = requests.get(
+        f"{API}/api/leakage/scan.csv?window_days=14",
+        headers={"Authorization": f"Bearer {_token()}"},
+    )
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/csv")
+    assert "attachment" in r.headers.get("content-disposition", "")
+    body = r.text
+    assert "# Gnanova RERA OS — Revenue Leakage Export" in body
+    assert "SPA ID,Contract ID,Unit Ref,Milestone" in body
+    assert "SPA-DEMO-001" in body
+    assert "structure" in body
+
+
+def test_leakage_csv_role_restriction():
+    sales_tok = _token("sales@rera-os.com")
+    r = requests.get(f"{API}/api/leakage/scan.csv", headers={"Authorization": f"Bearer {sales_tok}"})
+    assert r.status_code == 403

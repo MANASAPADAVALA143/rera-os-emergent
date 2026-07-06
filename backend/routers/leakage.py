@@ -9,10 +9,13 @@ has been recorded within the configured window.
 Source-of-truth: /app/memory/task01_field_mapping.md (canonical fields).
 """
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from datetime import datetime, timezone, timedelta
 from typing import Optional
+import csv
+import io
 import logging
 
 logger = logging.getLogger("leakage")
@@ -221,3 +224,99 @@ def register_leakage_router(app_router, db, get_current_user):
     LeakageDeps.db = db
     LeakageDeps.get_current_user = get_current_user
     app_router.include_router(router)
+
+
+async def _scan(db, window_days: int, spa_id: Optional[str]) -> dict:
+    """Shared scan logic used by both /scan and /scan.csv."""
+    grouped = await _events_by_spa(db)
+    if spa_id:
+        grouped = {k: v for k, v in grouped.items() if k == spa_id}
+    now = datetime.now(timezone.utc)
+    flagged: list[dict] = []
+    for sid, events in grouped.items():
+        schedule = _latest_payment_schedule(events)
+        if not schedule:
+            continue
+        triggers = _milestone_triggers(events)
+        receipts = _all_installment_receipts(events)
+        latest_data = (events[-1].get("data") or {})
+        for row in schedule:
+            m = row.get("milestone_ref")
+            if not m or m not in triggers:
+                continue
+            trigger_at = triggers[m]
+            expected = float(row.get("amount") or 0)
+            if _billing_signal_ts(m, expected, events, receipts, trigger_at) is not None:
+                continue
+            days_since = (now - trigger_at).days
+            if days_since <= window_days:
+                continue
+            flagged.append({
+                "spa_id": sid,
+                "contract_id": latest_data.get("contract_id"),
+                "unit_ref": latest_data.get("unit_ref"),
+                "milestone_ref": m,
+                "expected_amount": expected,
+                "milestone_triggered_at": trigger_at.isoformat(),
+                "days_since_trigger": days_since,
+                "days_overdue": days_since - window_days,
+            })
+    flagged.sort(key=lambda f: f["days_overdue"], reverse=True)
+    return {
+        "summary": {
+            "flagged_count": len(flagged),
+            "total_at_risk": round(sum(f["expected_amount"] for f in flagged), 2),
+            "currency": "AED",
+            "oldest_days_overdue": flagged[0]["days_overdue"] if flagged else 0,
+            "window_days": window_days,
+            "scanned_spas": len(grouped),
+            "scanned_at": now.isoformat(),
+        },
+        "flagged": flagged,
+    }
+
+
+@router.get("/scan.csv")
+async def scan_leakage_csv(
+    window_days: int = DEFAULT_WINDOW_DAYS,
+    spa_id: Optional[str] = None,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+):
+    user = await LeakageDeps.get_current_user(credentials)
+    if user.get("role") not in ALLOWED_ROLES:
+        raise HTTPException(status_code=403, detail="Insufficient role")
+    if window_days < 0 or window_days > 365:
+        raise HTTPException(status_code=422, detail="window_days must be between 0 and 365")
+
+    result = await _scan(LeakageDeps.db, window_days, spa_id)
+    summary = result["summary"]
+    flagged = result["flagged"]
+
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    # Metadata header rows (prefixed with #) for auditability
+    w.writerow(["# Gnanova RERA OS — Revenue Leakage Export"])
+    w.writerow(["# scanned_at", summary["scanned_at"]])
+    w.writerow(["# window_days", summary["window_days"]])
+    w.writerow(["# flagged_count", summary["flagged_count"]])
+    w.writerow(["# total_at_risk_aed", summary["total_at_risk"]])
+    w.writerow(["# scanned_spas", summary["scanned_spas"]])
+    w.writerow([])
+    w.writerow([
+        "SPA ID", "Contract ID", "Unit Ref", "Milestone",
+        "Expected Amount (AED)", "Milestone Triggered At",
+        "Days Since Trigger", "Days Overdue",
+    ])
+    for f in flagged:
+        w.writerow([
+            f["spa_id"], f.get("contract_id") or "", f.get("unit_ref") or "",
+            f["milestone_ref"], f["expected_amount"],
+            f["milestone_triggered_at"], f["days_since_trigger"], f["days_overdue"],
+        ])
+
+    filename = f"revenue-leakage-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.csv"
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
