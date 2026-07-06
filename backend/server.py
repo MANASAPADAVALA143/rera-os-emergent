@@ -25,6 +25,8 @@ from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
 )
 
+from routers.webhooks import register_webhook_router, ensure_indexes as ensure_webhook_indexes
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
@@ -35,6 +37,7 @@ db = client[os.environ['DB_NAME']]
 JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALGO = "HS256"
 EMERGENT_LLM_KEY = os.environ['EMERGENT_LLM_KEY']
+ZOHO_WEBHOOK_SECRET = os.environ['ZOHO_WEBHOOK_SECRET']
 
 app = FastAPI(title="Gnanova RERA OS — Finance & Compliance API")
 api_router = APIRouter(prefix="/api")
@@ -1093,6 +1096,9 @@ async def reseed():
 
 # ============ App wiring ============
 
+# Register Task 01 — Zoho webhook router
+register_webhook_router(api_router, db, get_current_user, ZOHO_WEBHOOK_SECRET)
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -1110,7 +1116,8 @@ logger = logging.getLogger(__name__)
 @app.on_event("startup")
 async def on_startup():
     await seed_sample_data()
-    logger.info("Startup complete. Sample data seeded (if empty).")
+    await ensure_webhook_indexes(db)
+    logger.info("Startup complete. Sample data seeded (if empty). Webhook indexes ensured.")
 
 
 @app.on_event("shutdown")

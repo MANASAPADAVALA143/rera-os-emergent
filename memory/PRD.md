@@ -65,3 +65,20 @@ Build a professional, business-grade "Real Estate RERA Finance & Compliance OS" 
 
 ## Test Credentials
 See `/app/memory/test_credentials.md`
+
+## Changelog
+
+### 2026-02-04 — Task 01: Construction Progress API Bridge (Zoho → MongoDB)
+- Extracted 20 canonical fields from Section 4 of `Gnanova_RERA_OS_Architecture.docx` and produced authoritative field mapping at `/app/memory/task01_field_mapping.md` (Canonical → Zoho Deals field → Gap flag).
+- Added `/app/backend/routers/webhooks.py` (modular router pattern — first step of server.py refactor).
+- New endpoints (all prefixed `/api`):
+  - `POST /webhooks/zoho` — HMAC-SHA256 verified receiver (`X-Zoho-Signature`), Pydantic canonical-schema validation, idempotency key `{spa_id}:{event_type}:{event_timestamp}` (unique index on `events`).
+  - `GET /webhooks/events` — admin/cfo/compliance list, filterable by `spa_id`/`event_type`.
+  - `GET /webhooks/dead-letter` — DLQ inspection for invalid payloads (schema failure, invalid JSON, insert error).
+  - `POST /webhooks/dead-letter/{id}/replay` — admin-only reprocess after upstream fix.
+  - `POST /webhooks/zoho/poll` — polling fallback watermark (stubbed until real Zoho API creds provided).
+  - `GET /webhooks/zoho/status` — counts & HMAC-configured flag.
+- New env var: `ZOHO_WEBHOOK_SECRET` in `/app/backend/.env`.
+- New MongoDB collections: `events`, `dead_letter_queue`, `webhook_watermark`.
+- Regression suite at `/app/backend/tests/test_webhooks.py` — 6/6 passing (HMAC required, valid+duplicate, schema→DLQ, invalid JSON→DLQ, role restrictions, poll admin-only).
+
