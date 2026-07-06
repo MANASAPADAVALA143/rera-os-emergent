@@ -1,0 +1,23 @@
+{
+  "summary": "Verified Revenue Leakage + IFRS 16 stub adapter features on Gnanova RERA OS. Backend: 14/14 pytest passing (test_webhooks 6/6 + test_leakage_ifrs16 8/8). Backend numeric check: /api/leakage/scan?window_days=14 returns exactly 2 flagged milestones (SPA-DEMO-001 structure @ AED 640k, 16d overdue; SPA-DEMO-001 mep @ AED 640k, 1d overdue), total_at_risk=1,280,000 AED, currency=AED, scanned_spas=9. /api/ifrs16/status returns mode=stub with STUB notice. /api/ifrs16/leases count=2 (SPA-LEASE-001, SPA-LEASE-002). Lease detail returns 60-row schedule, monotonically decreasing closing_liability. 404 on missing lease, 403 on sales role, 422 on window_days=999. Frontend: CFO Dashboard renders leakage-card (count=2, AED 1.28M). Compliance→Revenue Leakage tab renders leakage-table-view with count=2 and both SPA-DEMO-001 structure+mep rows. /app/ifrs16 renders ifrs16-stub-banner + 2 lease cards; clicking a card opens ifrs16-lease-detail (ROU=AED 2.30M, Liability=AED 2.30M, 60 schedule rows). Regression: existing Compliance tabs (QPR/Setup/Checklist/Risk Flags) render, Dashboard KPIs (Escrow ₹78.80Cr, GST ₹31.73L, Risk Flags) intact, sidebar IFRS 16 link hidden for Sales role (role-gated). All 5 role logins work.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_leakage_ifrs16.py",
+    "/app/backend/tests/test_webhooks.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "leakage.py: _events_by_spa loads all events into memory grouped by SPA — acceptable at demo scale but consider $match/$sort at Mongo aggregation stage for production scale.",
+    "RevenueLeakage.js dashboard card renders even for roles rejected by API (sales sees empty leakage-card with 403 console errors). Cosmetic — consider role-gating on the frontend or a friendly 'insufficient permission' state. Not a security issue since data is server-side gated.",
+    "ifrs16.py _months_from splits on '-' after appending '-01-01' — works but brittle to ISO variants; consider datetime.fromisoformat directly."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (14/14)", "frontend": "100%"},
+  "test_credentials": "/app/memory/test_credentials.md — cfo/admin/sales/accounts/compliance @rera-os.com / demo1234",
+  "seed_data_creation": "None — pre-seeded demo events (SPA-DEMO-001 structure/mep leakage; SPA-DEMO-002 clean; SPA-LEASE-001/002 leases) via seed_webhook_events() idempotent by source='demo_seed'.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All Task-02 features (Revenue Leakage + IFRS 16 stub) verified end-to-end. Numeric values in review_request (2 flagged, AED 1.28M, 60-row schedule, mode=stub) match implementation exactly. If retesting, run: pytest /app/backend/tests/ -v (14 tests, ~5s). Frontend testids: leakage-card, leakage-count, leakage-total-at-risk, leakage-table-view, leakage-table-count, leakage-row-<spa>-<milestone>, tab-revenue-leakage, ifrs16-stub-banner, ifrs16-lease-<spa>, ifrs16-lease-detail, ifrs16-rou, ifrs16-liability."
+}

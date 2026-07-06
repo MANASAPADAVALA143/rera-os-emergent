@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   LayoutDashboard, Wallet, ShieldCheck, Home, Settings as SettingsIcon,
-  Bot, LogOut, Menu, User as UserIcon, HardHat, ChevronRight,
+  Bot, LogOut, Menu, User as UserIcon, HardHat, ChevronRight, FileBarChart,
 } from "lucide-react";
 import AIChatPanel from "@/components/AIChatPanel";
 
@@ -18,6 +18,7 @@ const NAV = [
   { to: "/app/accounts", label: "Accounts", icon: Wallet, roles: ["admin","cfo","accounts"] },
   { to: "/app/compliance", label: "Compliance", icon: ShieldCheck, roles: ["admin","cfo","compliance"] },
   { to: "/app/sales", label: "Sales & Bookings", icon: Home, roles: ["admin","cfo","sales"] },
+  { to: "/app/ifrs16", label: "IFRS 16 Leases", icon: FileBarChart, roles: ["admin","cfo","accounts","compliance"] },
   { to: "/app/settings", label: "Settings", icon: SettingsIcon, roles: ["admin"] },
 ];
 

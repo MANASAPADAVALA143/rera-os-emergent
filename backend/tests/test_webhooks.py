@@ -53,7 +53,9 @@ def test_hmac_required():
 
 
 def test_valid_and_duplicate():
-    body = json.dumps(_valid_payload("SPA-TEST-OK", "2026-03-02T00:00:00Z")).encode()
+    import time
+    unique_ts = f"2026-03-02T00:00:{int(time.time()) % 60:02d}Z"
+    body = json.dumps(_valid_payload(f"SPA-TEST-OK-{int(time.time())}", unique_ts)).encode()
     h = {"Content-Type": "application/json", "X-Zoho-Signature": _sig(body)}
     r1 = requests.post(f"{API}/api/webhooks/zoho", data=body, headers=h)
     assert r1.status_code == 200

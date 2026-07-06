@@ -6,8 +6,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import { FileText, Building2, ShieldCheck, Download, FileSpreadsheet } from "lucide-react";
+import { FileText, Building2, ShieldCheck, Download, FileSpreadsheet, TrendingDown } from "lucide-react";
 import { API } from "@/lib/api";
+import { LeakageTable } from "@/components/RevenueLeakage";
 
 export default function Compliance() {
   const [projects, setProjects] = useState([]);
@@ -79,6 +80,9 @@ export default function Compliance() {
       <Tabs defaultValue="qpr">
         <TabsList data-testid="compliance-tabs">
           <TabsTrigger value="qpr" data-testid="tab-qpr">QPR Status</TabsTrigger>
+          <TabsTrigger value="leakage" data-testid="tab-revenue-leakage">
+            <TrendingDown className="w-3.5 h-3.5 mr-1.5" /> Revenue Leakage
+          </TabsTrigger>
           <TabsTrigger value="setup" data-testid="tab-project-setup">Project Setup</TabsTrigger>
           <TabsTrigger value="checklist" data-testid="tab-checklist">Document Checklist</TabsTrigger>
           <TabsTrigger value="flags" data-testid="tab-risk-flags">Risk Flags</TabsTrigger>
@@ -140,6 +144,10 @@ export default function Compliance() {
               );
             })}
           </div>
+        </TabsContent>
+
+        <TabsContent value="leakage" className="mt-6">
+          <LeakageTable windowDays={14} />
         </TabsContent>
 
         <TabsContent value="setup" className="mt-6">

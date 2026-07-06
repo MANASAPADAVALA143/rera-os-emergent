@@ -7,6 +7,7 @@ import { AlertTriangle, TrendingUp, Wallet, Building2, FileWarning, PieChart as 
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, LineChart, Line, CartesianGrid, Legend,
 } from "recharts";
+import { LeakageCard } from "@/components/RevenueLeakage";
 
 const SEV_COLORS = {
   high: "bg-red-50 border-red-200 text-red-700",
@@ -141,8 +142,11 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Projects + Risk */}
+      {/* Revenue Leakage + Risk Flags row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-1">
+          <LeakageCard windowDays={14} />
+        </div>
         <div className="lg:col-span-2 p-6 bg-white border border-slate-200 rounded-sm">
           <h3 className="font-heading text-lg font-bold text-slate-900">Projects</h3>
           <div className="mt-4 space-y-3">
@@ -183,7 +187,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="p-6 bg-white border border-slate-200 rounded-sm">
+        <div className="lg:col-span-3 p-6 bg-white border border-slate-200 rounded-sm">
           <h3 className="font-heading text-lg font-bold text-slate-900">Risk Flags</h3>
           <div className="mt-4 space-y-3">
             {recent_flags.map(f => (

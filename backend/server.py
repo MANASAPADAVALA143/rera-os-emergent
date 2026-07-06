@@ -26,6 +26,8 @@ from reportlab.platypus import (
 )
 
 from routers.webhooks import register_webhook_router, ensure_indexes as ensure_webhook_indexes
+from routers.leakage import register_leakage_router
+from routers.ifrs16 import register_ifrs16_router
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -389,6 +391,221 @@ async def seed_sample_data():
         doc = flag.model_dump()
         doc["created_at"] = doc["created_at"].isoformat()
         await db.risk_flags.insert_one(doc)
+
+
+async def seed_webhook_events():
+    """Seed demo canonical events so the Leakage view and IFRS 16 stub have data.
+
+    Idempotent: uses fixed idempotency_keys — safe on repeat startups.
+    """
+    if await db.events.count_documents({"source": "demo_seed"}) > 0:
+        return
+
+    now = datetime.now(timezone.utc)
+    days_ago = lambda n: (now - timedelta(days=n)).isoformat()
+
+    demo_events = [
+        # --- SPA-DEMO-001: leakage — milestone triggered 30 days ago, no payment ---
+        {
+            "spa_id": "SPA-DEMO-001",
+            "event_type": "spa.created",
+            "event_timestamp": days_ago(60),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-000000000001",
+                "unit_ref": "MARINA-A/UNIT-2101",
+                "buyer_entity_type": "individual",
+                "contract_date": days_ago(60).split("T")[0],
+                "transaction_price": 3200000.0,
+                "payment_schedule": [
+                    {"due_date": days_ago(45).split("T")[0], "amount": 320000.0, "milestone_ref": "foundation"},
+                    {"due_date": days_ago(30).split("T")[0], "amount": 640000.0, "milestone_ref": "structure"},
+                    {"due_date": days_ago(15).split("T")[0], "amount": 640000.0, "milestone_ref": "mep"},
+                ],
+                "construction_pct": 0.0,
+                "vat_trn_number": "100123456700003",
+                "exempt_flag": False, "broker_commission": 64000.0, "cost_to_complete": 2100000.0,
+            },
+        },
+        {
+            "spa_id": "SPA-DEMO-001", "event_type": "milestone.event",
+            "event_timestamp": days_ago(45),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-000000000001",
+                "unit_ref": "MARINA-A/UNIT-2101", "buyer_entity_type": "individual",
+                "contract_date": days_ago(60).split("T")[0], "transaction_price": 3200000.0,
+                "payment_schedule": [], "construction_pct": 15.0,
+                "milestone_event": "foundation",
+                "vat_trn_number": "100123456700003", "exempt_flag": False,
+                "broker_commission": 0, "cost_to_complete": 0,
+            },
+        },
+        {
+            "spa_id": "SPA-DEMO-001", "event_type": "payment.received",
+            "event_timestamp": days_ago(43),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-000000000001",
+                "unit_ref": "MARINA-A/UNIT-2101", "buyer_entity_type": "individual",
+                "contract_date": days_ago(60).split("T")[0],
+                "transaction_price": 320000.0,  # matches foundation amount → clean
+                "payment_schedule": [], "construction_pct": 15.0,
+                "milestone_event": "foundation",
+                "vat_trn_number": "100123456700003", "exempt_flag": False,
+                "broker_commission": 0, "cost_to_complete": 0,
+            },
+        },
+        {
+            "spa_id": "SPA-DEMO-001", "event_type": "milestone.event",
+            "event_timestamp": days_ago(30),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-000000000001",
+                "unit_ref": "MARINA-A/UNIT-2101", "buyer_entity_type": "individual",
+                "contract_date": days_ago(60).split("T")[0], "transaction_price": 3200000.0,
+                "payment_schedule": [], "construction_pct": 40.0,
+                "milestone_event": "structure",
+                "vat_trn_number": "100123456700003", "exempt_flag": False,
+                "broker_commission": 0, "cost_to_complete": 0,
+            },
+        },
+        # NOTE: NO payment for "structure" milestone → LEAKAGE (30 days > 14-day window)
+        {
+            "spa_id": "SPA-DEMO-001", "event_type": "milestone.event",
+            "event_timestamp": days_ago(15),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-000000000001",
+                "unit_ref": "MARINA-A/UNIT-2101", "buyer_entity_type": "individual",
+                "contract_date": days_ago(60).split("T")[0], "transaction_price": 3200000.0,
+                "payment_schedule": [], "construction_pct": 60.0,
+                "milestone_event": "mep",
+                "vat_trn_number": "100123456700003", "exempt_flag": False,
+                "broker_commission": 0, "cost_to_complete": 0,
+            },
+        },
+        # NOTE: mep milestone hit 15 days ago → also LEAKAGE (1 day overdue)
+
+        # --- SPA-DEMO-002: clean, no leakage (all milestones billed) ---
+        {
+            "spa_id": "SPA-DEMO-002", "event_type": "spa.created",
+            "event_timestamp": days_ago(50),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-000000000002",
+                "unit_ref": "DOWNTOWN-B/UNIT-1505",
+                "buyer_entity_type": "corporate",
+                "contract_date": days_ago(50).split("T")[0], "transaction_price": 5500000.0,
+                "payment_schedule": [
+                    {"due_date": days_ago(35).split("T")[0], "amount": 550000.0, "milestone_ref": "foundation"},
+                    {"due_date": days_ago(20).split("T")[0], "amount": 1100000.0, "milestone_ref": "structure"},
+                ],
+                "construction_pct": 0.0,
+                "vat_trn_number": "200987654300001",
+                "exempt_flag": False, "broker_commission": 110000.0, "cost_to_complete": 3800000.0,
+            },
+        },
+        {
+            "spa_id": "SPA-DEMO-002", "event_type": "milestone.event",
+            "event_timestamp": days_ago(35),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-000000000002",
+                "unit_ref": "DOWNTOWN-B/UNIT-1505", "buyer_entity_type": "corporate",
+                "contract_date": days_ago(50).split("T")[0], "transaction_price": 5500000.0,
+                "payment_schedule": [], "construction_pct": 20.0,
+                "milestone_event": "foundation",
+                "vat_trn_number": "200987654300001", "exempt_flag": False,
+                "broker_commission": 0, "cost_to_complete": 0,
+            },
+        },
+        {
+            "spa_id": "SPA-DEMO-002", "event_type": "payment.received",
+            "event_timestamp": days_ago(33),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-000000000002",
+                "unit_ref": "DOWNTOWN-B/UNIT-1505", "buyer_entity_type": "corporate",
+                "contract_date": days_ago(50).split("T")[0],
+                "transaction_price": 550000.0,
+                "payment_schedule": [], "construction_pct": 20.0,
+                "milestone_event": "foundation",
+                "vat_trn_number": "200987654300001", "exempt_flag": False,
+                "broker_commission": 0, "cost_to_complete": 0,
+            },
+        },
+        {
+            "spa_id": "SPA-DEMO-002", "event_type": "milestone.event",
+            "event_timestamp": days_ago(20),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-000000000002",
+                "unit_ref": "DOWNTOWN-B/UNIT-1505", "buyer_entity_type": "corporate",
+                "contract_date": days_ago(50).split("T")[0], "transaction_price": 5500000.0,
+                "payment_schedule": [], "construction_pct": 45.0,
+                "milestone_event": "structure",
+                "vat_trn_number": "200987654300001", "exempt_flag": False,
+                "broker_commission": 0, "cost_to_complete": 0,
+            },
+        },
+        {
+            "spa_id": "SPA-DEMO-002", "event_type": "payment.received",
+            "event_timestamp": days_ago(18),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-000000000002",
+                "unit_ref": "DOWNTOWN-B/UNIT-1505", "buyer_entity_type": "corporate",
+                "contract_date": days_ago(50).split("T")[0],
+                "transaction_price": 1100000.0,
+                "payment_schedule": [], "construction_pct": 45.0,
+                "milestone_event": "structure",
+                "vat_trn_number": "200987654300001", "exempt_flag": False,
+                "broker_commission": 0, "cost_to_complete": 0,
+            },
+        },
+
+        # --- SPA-DEMO-LEASE-01: lease deal for IFRS 16 view ---
+        {
+            "spa_id": "SPA-LEASE-001", "event_type": "spa.created",
+            "event_timestamp": days_ago(10),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-0000000000A1",
+                "unit_ref": "PALM-C/RETAIL-04",
+                "buyer_entity_type": "corporate",
+                "contract_date": days_ago(10).split("T")[0], "transaction_price": 0.0,
+                "payment_schedule": [], "construction_pct": 100.0,
+                "lease_commencement": days_ago(5).split("T")[0],
+                "lease_term_months": 60,
+                "lease_payment_amt": 45000.0,
+                "vat_trn_number": "300111222300009",
+                "exempt_flag": False, "broker_commission": 0, "cost_to_complete": 0,
+            },
+        },
+        {
+            "spa_id": "SPA-LEASE-002", "event_type": "spa.created",
+            "event_timestamp": days_ago(20),
+            "data": {
+                "contract_id": "550e8400-e29b-41d4-a716-0000000000A2",
+                "unit_ref": "BUSINESS-BAY/OFFICE-12",
+                "buyer_entity_type": "corporate",
+                "contract_date": days_ago(20).split("T")[0], "transaction_price": 0.0,
+                "payment_schedule": [], "construction_pct": 100.0,
+                "lease_commencement": days_ago(15).split("T")[0],
+                "lease_term_months": 36,
+                "lease_payment_amt": 82000.0,
+                "vat_trn_number": "300111222300009",
+                "exempt_flag": False, "broker_commission": 0, "cost_to_complete": 0,
+            },
+        },
+    ]
+
+    for ev in demo_events:
+        doc = {
+            "id": str(uuid.uuid4()),
+            "idempotency_key": f"{ev['spa_id']}:{ev['event_type']}:{ev['event_timestamp']}",
+            "spa_id": ev["spa_id"],
+            "event_type": ev["event_type"],
+            "event_timestamp": ev["event_timestamp"],
+            "received_at": datetime.now(timezone.utc).isoformat(),
+            "source": "demo_seed",
+            "data": ev["data"],
+            "zoho_raw": None,
+        }
+        try:
+            await db.events.insert_one(doc)
+        except Exception:
+            pass  # idempotent
 
 
 # ============ Auth Routes ============
@@ -1099,6 +1316,10 @@ async def reseed():
 # Register Task 01 — Zoho webhook router
 register_webhook_router(api_router, db, get_current_user, ZOHO_WEBHOOK_SECRET)
 
+# Revenue Leakage (Step 1) + IFRS 16 stub adapter (Step 2)
+register_leakage_router(api_router, db, get_current_user)
+register_ifrs16_router(api_router, db, get_current_user)
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -1117,7 +1338,8 @@ logger = logging.getLogger(__name__)
 async def on_startup():
     await seed_sample_data()
     await ensure_webhook_indexes(db)
-    logger.info("Startup complete. Sample data seeded (if empty). Webhook indexes ensured.")
+    await seed_webhook_events()
+    logger.info("Startup complete. Sample data seeded (if empty). Webhook indexes ensured. Demo events seeded.")
 
 
 @app.on_event("shutdown")
