@@ -68,6 +68,12 @@ See `/app/memory/test_credentials.md`
 
 ## Changelog
 
+### 2026-02-04 — Revenue Leakage View + IFRS 16 Stub Adapter (Steps 1 & 2 of Fork Job)
+- **Step 1: Revenue Leakage** — new backend router `/app/backend/routers/leakage.py` with `GET /api/leakage/scan?window_days=14&spa_id=?`. Detects `payment_schedule[].milestone_ref` rows where the milestone has been triggered (via `construction.progress` or `milestone.event` events) but no matching billing signal (`payment.received` event OR matching `installment_receipt` row) exists within the configured window. Returns summary (flagged_count, total_at_risk in AED, oldest_days_overdue, window_days, scanned_spas) + flagged list. Role-gated to admin/cfo/compliance/accounts. Frontend: `LeakageCard` on CFO Dashboard + full `LeakageTable` as new "Revenue Leakage" tab in Compliance.
+- **Step 2: IFRS 16 Lease Adapter (STUB)** — new backend router `/app/backend/routers/ifrs16.py` with `GET /api/ifrs16/status | /leases | /leases/{spa_id}`. Reads lease fields from Task 01 event stream (`lease_commencement`, `lease_term_months`, `lease_payment_amt`), returns amortisation schedule using effective-interest + straight-line ROU depreciation at 6.5% IBR — clearly labeled `source: stub` with UI banner. Ready for single-line swap to real IFRS.ai API call once `IFRS_AI_BASE_URL` + `IFRS_AI_API_KEY` env vars are set. New sidebar item "IFRS 16 Leases" at `/app/ifrs16`.
+- Demo seed events added in `server.py::seed_webhook_events()`: SPA-DEMO-001 (2 leakage cases), SPA-DEMO-002 (clean), SPA-LEASE-001 & 002 (lease deals). Marker `source: demo_seed` for idempotency.
+- Regression: `/app/backend/tests/test_leakage_ifrs16.py` — 8/8 passing. Combined suite 14/14. Testing agent iteration_5 confirms end-to-end (backend + frontend) working, no regressions.
+
 ### 2026-02-04 — Task 01: Construction Progress API Bridge (Zoho → MongoDB)
 - Extracted 20 canonical fields from Section 4 of `Gnanova_RERA_OS_Architecture.docx` and produced authoritative field mapping at `/app/memory/task01_field_mapping.md` (Canonical → Zoho Deals field → Gap flag).
 - Added `/app/backend/routers/webhooks.py` (modular router pattern — first step of server.py refactor).
