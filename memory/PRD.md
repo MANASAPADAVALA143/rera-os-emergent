@@ -68,6 +68,19 @@ See `/app/memory/test_credentials.md`
 
 ## Changelog
 
+### 2026-02-04 — Expanded demo portfolio (v2) for the Task-01 event stream
+- Extracted the seed data into `/app/backend/routers/demo_seed.py` (~450 lines) — cleanly separated from `server.py`.
+- Slimmed `seed_webhook_events()` in `server.py` down to a ~30-line orchestrator that:
+  1. On every startup, deletes pytest artefact SPAs (`SPA-TEST-*`, `SPA-2026-*`, `SPA-PYTEST-*`) — they should never live in demo data.
+  2. Skips if `source: "demo_seed_v2"` already present (idempotent).
+  3. Otherwise wipes any legacy `demo_seed` v1 docs and inserts the v2 portfolio.
+- **v2 portfolio** (13 UAE-market SPAs, all `source: "demo_seed_v2"`):
+  - **5 leakage SPAs** (spread from 15d → 91d overdue, AED 5.7M total at risk, 9 flagged milestones): Marina Heights Residences, Downtown Views Tower, Palm Retail Plaza, Business Bay Tower, JBR Coastal Suites.
+  - **3 clean SPAs** (all milestones paid): Al Reem Gardens, Sky Residences DIFC, Creek Harbour Views.
+  - **5 lease SPAs** (IFRS 16 view — 12/24/36/60/120-month terms across retail/office/warehouse): Palm Retail 12m, Business Bay Office 24m, JAFZA Warehouse 36m, City Walk Retail 60m, Media City Office 120m.
+- Regression: `test_demo_portfolio_v2_shape` added — asserts exact 5-SPA leakage set, ~AED 5.7M at risk, 13 scanned SPAs, 5 lease deals with terms [12,24,36,60,120], and zero pytest artefacts. Full suite 17/17 passing.
+- Pytest SPA prefix renamed `SPA-TEST-` → `SPA-PYTEST-` so test artefacts are distinguishable from the legacy artefact pattern (and swept by the same startup cleanup).
+
 ### 2026-02-04 — CSV Export on Revenue Leakage tab
 - Backend: `GET /api/leakage/scan.csv?window_days=14&spa_id=?` — returns text/csv with `Content-Disposition: attachment`, metadata rows (`# scanned_at`, window, count, at-risk total, scanned SPAs), followed by the flagged rows.
 - Frontend: "Export CSV" button (`data-testid="leakage-export-csv"`) at the top of the Compliance → Revenue Leakage tab. Disabled when `flagged_count = 0`. Fetches with bearer token, uses server-provided filename.
