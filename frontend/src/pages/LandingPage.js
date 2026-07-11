@@ -14,7 +14,7 @@ const NAV_LINKS = [
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="min-h-screen bg-[#F7F9FC] text-slate-900">
       {/* NAV */}
       <nav className="sticky top-0 z-50 bg-white/85 backdrop-blur-xl border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between">

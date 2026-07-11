@@ -78,7 +78,7 @@ h1, h2, h3, h4, h5, h6, .font-heading {
         radial-gradient(1200px 500px at 12% -10%, rgba(37, 99, 235, 0.08), transparent 60%),
         radial-gradient(900px 500px at 100% 20%, rgba(30, 64, 175, 0.06), transparent 65%),
         radial-gradient(700px 400px at 50% 100%, rgba(15, 23, 42, 0.04), transparent 70%),
-        #ffffff;
+        #F7F9FC;
 }
 
 /* Accent glow blur behind headline */
@@ -96,16 +96,16 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 /* Section tints — subtle variation to give depth on scroll */
 .section-tint-1 {
     background:
-        linear-gradient(180deg, #ffffff 0%, #F8FAFC 100%);
+        linear-gradient(180deg, #F7F9FC 0%, #EEF2F8 100%);
 }
 .section-tint-2 {
     background:
-        linear-gradient(180deg, #F8FAFC 0%, #ffffff 100%);
+        linear-gradient(180deg, #EEF2F8 0%, #F7F9FC 100%);
 }
 .section-tint-pricing {
     background:
         radial-gradient(800px 300px at 50% 0%, rgba(37, 99, 235, 0.05), transparent 70%),
-        #ffffff;
+        #F7F9FC;
 }
 
 /* Dark section soft mesh — for the CFO dashboard preview */
